@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heron Cards Hub</title>
+<style>
+:root{--night:#0e1a2b;--night2:#172840;--cream:#fbf6ea;--ink:#1b2432;--soft:#5d6878;--red:#c5362b;--gold:#e8b24a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--cream);font:16px/1.45 ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh}
+header{padding:28px 20px 8px;text-align:center}
+.mark{font:800 26px/1 "Courier New",ui-monospace,monospace;letter-spacing:.14em}
+.mark b{color:var(--gold)}
+header p{color:#a9b6c8;margin:8px 0 0}
+#classes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:14px 20px 0}
+#classes a{display:flex;align-items:center;gap:6px;text-decoration:none;color:var(--cream);border:2px solid rgba(255,255,255,.35);border-radius:14px;padding:10px 18px;font-weight:800;font-size:16px;min-height:44px}
+#classes a small{font-size:11px;font-weight:700;opacity:.75}
+#classes a.on{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+#classes a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#filters{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:16px 20px 0}
+#filters button{border:1px solid rgba(255,255,255,.3);background:none;color:var(--cream);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
+#filters button.on{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;padding:20px;max-width:1200px;margin:0 auto}
+.card{background:var(--cream);color:var(--ink);border-radius:16px;padding:18px 16px;text-decoration:none;display:grid;gap:6px;justify-items:center;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.25);transition:transform .12s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);outline:3px solid var(--gold)}
+.card .em{font:48px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.card h2{margin:0;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
+.card .by{margin:0;font-size:13px;color:var(--soft)}
+.card .go{margin-top:6px;background:var(--red);color:#fff;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700}
+#cards .phead{grid-column:1/-1;margin:12px 0 -4px;font-size:18px;color:var(--gold);border-bottom:1px solid rgba(255,255,255,.15);padding-bottom:6px}
+#msg{text-align:center;color:#a9b6c8;padding:30px 20px}
+footer{text-align:center;padding:10px 20px 30px;font-size:13px}
+footer a{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark">HERON<b>CARDS</b> HUB</div>
+  <p id="sub">Playable holiday cards built by our students. Pick one and play.</p>
+</header>
+<nav id="classes" aria-label="Pick a class">
+  <a href="./hub.html" data-c="vgd">🎄 Holiday Cards <small>VGD</small></a>
+  <a href="./hub.html#lq" data-c="lq">🧭 Leadership Quests <small>Leadership</small></a>
+</nav>
+<div id="filters"></div>
+<div id="cards"></div>
+<p id="msg">Loading cards…</p>
+<footer><a id="maker" href="./">Make a card</a></footer>
+
+<script>
+(() => {
+'use strict';
+
+/* ===== Teacher settings ===== */
+const CONFIG = {
+  // Google Sheet: File > Share > Publish to web > pick the hub tab > CSV. Paste that link here.
+  SHEET_CSV_URL: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQzCXvVT2r1KVEnIDRRKqzfQwjqC4FJKrFQcJNoqMMkB8pg97r_raCp0BCV5Zyvg28EK0_D2l0U48tL/pub?gid=0&single=true&output=csv',
+  // Only show rows with yes / true / x in a column whose header contains "Approved".
+  REQUIRE_APPROVAL: true,
+  SUBTITLE: ''
+};
+
+const $ = id => document.getElementById(id);
+const makerUrl = new URL('./', location.href).href.split('#')[0];
+const AVATARS = ['🐧','⛄','🦌','🧝','🐻','🦊','🐱','🐶','🦉','🤖','🐦','🎅'];
+const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
+
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += ch;
+    }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+/* "Period 3", "P3", "3rd" all become "3". A blank period (teacher cards) shows in every period. */
+function per(v) { const s = clean(v, 12), d = s.match(/\d+/); return d ? d[0] : s; }
+async function readCard(code) {
+  code = decodeURIComponent(code).trim();
+  const b64 = code.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
+  let bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  if (code[0] === 'z') bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  else if (code[0] !== 'j') throw new Error('bad');
+  const o = JSON.parse(new TextDecoder().decode(bytes));
+  return { title: clean(o.t, 40), from: clean(o.f, 24), avatar: AVATARS.includes(o.a) ? o.a : AVATARS[0] };
+}
+/* Only links that point at this site's own card maker are accepted. */
+function cardCode(link) {
+  try {
+    const u = new URL(String(link).trim());
+    const here = makerUrl.replace(/index\.html$/, '');
+    let page = (u.origin + u.pathname).replace(/index\.html$/, ''), kind = 'card';
+    if (/leadership\.html$/.test(page)) { page = page.replace(/leadership\.html$/, ''); kind = 'lq'; }
+    if (u.protocol === 'file:') { if (page.replace(/^file:\/\//, '') !== new URL(makerUrl).pathname.replace(/index\.html$/, '')) return null; }
+    // Cards made on the old address (rockchalknam.github.io) or the new one (rockchalknam84.github.io) both count, and open here.
+    else if (page !== here && !/^https:\/\/rockchalknam(84)?\.github\.io\/heroncards\/$/i.test(page)) return null;
+    const m = u.hash.match(/^#[ce]=(.+)$/);
+    return m ? { code: m[1], kind } : null;
+  } catch (e) { return null; }
+}
+
+async function load() {
+  if (CONFIG.SUBTITLE) $('sub').textContent = CONFIG.SUBTITLE;
+  $('maker').href = makerUrl;
+  const demo = new URLSearchParams(location.search).get('demo');
+  let text;
+  if (demo && window.__DEMO_CSV__) text = window.__DEMO_CSV__;
+  else if (!CONFIG.SHEET_CSV_URL) { $('msg').textContent = 'The hub isn’t connected to a sheet yet. Teacher: add your published CSV link in hub.html.'; return; }
+  else {
+    try { const r = await fetch(CONFIG.SHEET_CSV_URL, { cache: 'no-store' }); if (!r.ok) throw 0; text = await r.text(); }
+    catch (e) { $('msg').textContent = 'Couldn’t load the card list right now. Try again in a minute.'; return; }
+  }
+  const rows = parseCSV(text);
+  const head = (rows.shift() || []).map(h => h.toLowerCase());
+  const col = word => head.findIndex(h => h.includes(word));
+  const cLink = col('link'), cName = col('name'), cPer = col('period'), cOk = col('approv');
+  if (cLink < 0) { $('msg').textContent = 'The sheet needs a column with "link" in its header.'; return; }
+  if (CONFIG.REQUIRE_APPROVAL && cOk < 0) { $('msg').textContent = 'No cards are approved yet.'; return; }
+  const items = [], seen = new Set();
+  for (const r of rows) {
+    if (CONFIG.REQUIRE_APPROVAL && !/^(yes|y|true|x|✓|✔|1)$/i.test((r[cOk] || '').trim())) continue;
+    const cc = cardCode(r[cLink]);
+    if (!cc || seen.has(cc.code)) continue;
+    const code = cc.code, kind = cc.kind;
+    seen.add(code);
+    try {
+      const c = await readCard(code);
+      items.push({ code, kind, title: c.title || (kind === 'lq' ? 'A Leadership Quest' : 'A Playable Holiday Card'), avatar: kind === 'lq' ? '🧭' : c.avatar, by: clean(cName >= 0 ? r[cName] : c.from, 30) || c.from, period: per(cPer >= 0 ? r[cPer] : '') });
+    } catch (e) {}
+  }
+  if (!items.filter(i => (location.hash === '#lq') === (i.kind === 'lq')).length) { $('msg').textContent = location.hash === '#lq' ? 'No quests here yet. Check back soon!' : 'No cards here yet. Check back soon!'; return; }
+  $('msg').hidden = true;
+  const quests = items.filter(i => i.kind === 'lq');
+  const cards = items.filter(i => i.kind !== 'lq');
+  const periods = [...new Set(cards.map(i => i.period).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  // Open a period directly: hub.html#p3 (handy for a class link or the projector).
+  // The two classes stay apart: hub.html is Heron Cards (VGD), hub.html#lq is the Leadership Quest hub.
+  const lqHub = location.hash === '#lq';
+  if (lqHub) {
+    document.title = 'Leadership Quest Hub';
+    document.querySelector('.mark').innerHTML = 'LEADERSHIP<b>QUEST</b> HUB';
+    $('sub').textContent = 'Playable Leadership Quests built by our Leadership class. Pick one and play.';
+    $('maker').href = makerUrl.replace(/index\.html$/, '') + 'leadership.html'; $('maker').textContent = 'Make a quest';
+    if (!quests.length) { $('msg').hidden = false; $('msg').textContent = 'No quests here yet. Check back soon!'; return; }
+  }
+  let filter = lqHub ? 'lq' : (location.hash.match(/^#p(\w+)$/) || [])[1] || '';
+  if (filter && filter !== 'lq' && !periods.includes(filter)) filter = '';
+  const tile = i => {
+    const a = document.createElement('a'); a.className = 'card'; a.href = makerUrl.replace(/index\.html$/, '') + (i.kind === 'lq' ? 'leadership.html' : '') + '#c=' + i.code; a.target = '_blank'; a.rel = 'noopener';
+    const em = document.createElement('div'); em.className = 'em'; em.textContent = i.avatar;
+    const h = document.createElement('h2'); h.textContent = i.title;
+    const by = document.createElement('p'); by.className = 'by'; by.textContent = [i.by && 'by ' + i.by, i.period && 'Period ' + i.period].filter(Boolean).join(' · ');
+    const go = document.createElement('span'); go.className = 'go'; go.textContent = 'Play ▶';
+    a.append(em, h, by, go); return a;
+  };
+  const secHead = text => { const h = document.createElement('h3'); h.className = 'phead'; h.textContent = text; return h; };
+  const draw = () => {
+    const box = $('cards'); box.textContent = '';
+    const teach = cards.filter(i => !i.period);
+    if (filter === 'lq') {
+      quests.forEach(i => box.appendChild(tile(i)));
+    } else if (filter) {
+      // One period: its cards, plus the teacher's cards.
+      teach.concat(cards.filter(i => i.period === filter)).forEach(i => box.appendChild(tile(i)));
+    } else {
+      // All: one section per period, teacher cards first, Leadership Quests last.
+      if (teach.length) { box.appendChild(secHead('From the teacher')); teach.forEach(i => box.appendChild(tile(i))); }
+      periods.forEach(p => {
+        const list = cards.filter(i => i.period === p);
+        box.appendChild(secHead('Period ' + p + ' · ' + list.length + (list.length === 1 ? ' card' : ' cards')));
+        list.forEach(i => box.appendChild(tile(i)));
+      });
+    }
+    const f = $('filters'); f.textContent = '';
+    if (!lqHub && periods.length) ['', ...periods].forEach(p => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = p ? 'Period ' + p : 'All';
+      if (p === filter) { b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); } else b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => { filter = p; try { history.replaceState(null, '', p ? '#p' + p : location.pathname + location.search); } catch (e) {} draw(); });
+      f.appendChild(b);
+    });
+  };
+  draw();
+}
+// Class switch at the top: Holiday Cards (VGD) or Leadership Quests.
+const isLq = location.hash === '#lq';
+document.querySelectorAll('#classes a').forEach(a => { const on = (a.dataset.c === 'lq') === isLq; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); });
+window.addEventListener('hashchange', () => { if ((location.hash === '#lq') !== isLq) location.reload(); });
+load();
+})();
+</script>
+</body>
+</html>

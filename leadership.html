@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heron Quests · Leadership Quest Maker</title>
+<meta name="description" content="Build a tiny game about leading others.">
+<style>
+:root{
+  --night:#123b3b; --night2:#1b4d4c; --cream:#f6efe3; --ink:#1b2432; --soft:#5d6878;
+  --red:#e2725b; --red2:#c75a44; --pine:#2a8a8a; --gold:#f2a48e; --line:#e4dccb;
+  --emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--night);color:var(--cream);font:16px/1.45 ui-rounded,"Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh;
+  background-image:radial-gradient(circle at 12% 8%,rgba(255,255,255,.07) 0 2px,transparent 3px),radial-gradient(circle at 72% 22%,rgba(255,255,255,.06) 0 2px,transparent 3px),radial-gradient(circle at 40% 70%,rgba(255,255,255,.05) 0 2px,transparent 3px),radial-gradient(circle at 88% 84%,rgba(255,255,255,.06) 0 2px,transparent 3px);
+  background-size:340px 340px,420px 420px,380px 380px,300px 300px}
+[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit}
+.musrow{display:flex;gap:8px;align-items:stretch}
+.musrow select{margin-top:0;flex:1;min-width:0}
+.musrow button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:0 12px;font-weight:700;font-size:14px;color:var(--ink);white-space:nowrap}
+button{cursor:pointer}
+a{color:var(--gold)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;flex-wrap:wrap}
+.mark{font:800 24px/1 Georgia,"Times New Roman",serif;letter-spacing:.04em;color:var(--cream)}
+.mark b{color:var(--gold)}
+.tag{margin-left:14px;color:#a9b6c8;font-size:14px}
+.top nav a{font-size:14px;text-decoration:none;border:1px solid rgba(255,255,255,.25);padding:6px 12px;border-radius:999px;color:var(--cream)}
+.top nav a:hover{border-color:var(--gold);color:var(--gold)}
+#banner{margin:0 20px 12px;background:var(--gold);color:var(--ink);padding:10px 14px;border-radius:10px;font-size:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#banner button{background:var(--ink);color:var(--cream);border:0;border-radius:8px;padding:6px 10px}
+
+/* ---------- editor ---------- */
+#editor{display:grid;grid-template-columns:270px minmax(0,1fr) 300px;gap:16px;padding:0 20px 28px;align-items:start;max-width:1400px;margin:0 auto}
+@media (max-width:1060px){#editor{grid-template-columns:1fr 1fr}.stage{grid-column:1/-1;grid-row:1}}
+@media (max-width:640px){#editor{grid-template-columns:1fr}}
+.panel{background:var(--cream);color:var(--ink);border-radius:16px;padding:16px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.panel h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.panel h2:not(:first-child){margin-top:22px;padding-top:16px;border-top:2px dashed var(--line)}
+.panel h2 i{font-style:normal;background:var(--red);color:#fff;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px}
+label,.lbl{display:block;font-size:13px;font-weight:700;color:var(--soft);margin:12px 0 4px}
+label input,label textarea,.musrow select{display:block;width:100%;margin-top:4px;padding:9px 10px;border:2px solid var(--line);border-radius:10px;background:#fff;font-weight:400;color:var(--ink);resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.picks button{width:38px;height:38px;border-radius:10px;border:2px solid var(--line);background:#fff;font:20px/1 var(--emoji);padding:0}
+.picks button.on{border-color:var(--red);background:#ffe9e4;box-shadow:0 0 0 2px var(--red) inset}
+.picks button.sw{font-size:0}
+.picks button.sw.on{box-shadow:0 0 0 2px #fff inset,0 0 0 2px var(--red)}
+.ghost{margin-top:16px;background:none;border:0;color:var(--soft);text-decoration:underline;padding:0;font-size:13px}
+.ghost.arm{color:var(--red);font-weight:700}
+
+.stage{min-width:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end}
+.tabs button{border:0;border-radius:12px 12px 0 0;padding:9px 14px;background:var(--night2);color:#b9c5d6;font-weight:700;font-size:14px}
+.tabs button.on{background:var(--cream);color:var(--ink)}
+.tabs button.warn::after{content:" ⚠";color:var(--gold)}
+.tabs button.on.warn::after{color:var(--red)}
+.tabs button.add,.tabs button.rem{background:none;border:1px dashed rgba(255,255,255,.35);border-radius:10px;padding:6px 10px;margin-bottom:4px;font-weight:400;font-size:13px}
+.roomtop{background:var(--cream);color:var(--ink);padding:12px 14px 10px;border-radius:0 12px 0 0}
+.modes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.modes .lbl{margin:0 4px 0 0}
+.modes button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;color:var(--soft)}
+.modes button.on{background:var(--ink);border-color:var(--ink);color:var(--cream)}
+.modes button.arm{border-color:var(--red);color:var(--red)}
+.roomtop p{margin:8px 0 0;font-size:14px}
+.roomtop p b{color:var(--red)}
+.rbox{background:var(--cream);color:var(--ink);padding:4px 14px 14px;border-radius:0 0 16px 16px}
+.rbox .help{min-height:0;margin:12px 0 0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 12px;font-weight:700;font-size:14px;color:var(--soft);text-align:left}
+.seg button small{display:block;font-weight:400;font-size:12px}
+.seg button.on{background:var(--ink);border-color:var(--ink);color:var(--cream)}
+#rcan{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:2}
+.gridwrap{background:var(--cream);padding:0 12px 12px;border-radius:0 0 16px 16px}
+.scroller{overflow-x:auto;border-radius:10px}
+.grid{display:grid;grid-template-rows:repeat(8,1fr);width:100%;background:var(--floor,#1b2a4a);touch-action:none;user-select:none;-webkit-user-select:none}
+.cell{display:grid;place-items:center;font-family:var(--emoji);line-height:1;box-shadow:inset 0 0 0 1px var(--gline,#263a63);min-width:0;min-height:0;overflow:hidden}
+.cell.blk{box-shadow:inset 0 3px 0 rgba(255,255,255,.28),inset 0 -3px 0 rgba(0,0,0,.22),inset 0 0 0 1px rgba(0,0,0,.18)}
+#egrid .cell{cursor:crosshair;position:relative}
+#egrid .cell[data-in]::after{content:attr(data-in);position:absolute;right:1px;bottom:1px;font-size:.5em;line-height:1;background:rgba(255,255,255,.85);border-radius:4px;padding:1px}
+#crateBox .lbl{margin-top:10px}
+#egrid .cell:hover{box-shadow:inset 0 0 0 2px var(--gold)}
+#egrid .cell.start{background:rgba(232,178,74,.28);box-shadow:inset 0 0 0 2px var(--gold)}
+#egrid .cell.sel{box-shadow:inset 0 0 0 3px var(--red);background:rgba(197,54,43,.25)}
+.scrollbtns{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:13px;color:var(--soft)}
+.scrollbtns button{border:2px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:4px 14px;font-weight:800}
+.roomrow{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.roomrow .lbl{color:#b9c5d6;margin:0}
+.roomrow .picks button{border-color:rgba(255,255,255,.3)}
+.roomrow .picks button.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.checks{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px;font-size:14px;color:#c9d3e0}
+.checks li::before{content:"✔";color:#6fd3a4;margin-right:8px;font-weight:700}
+.checks li.bad{color:#ffd7d2}.checks li.bad::before{content:"✖";color:#ff8b7e}
+.checks li.todo::before{content:"○";color:var(--gold)}
+
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tools button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 2px 6px;font-size:11px;font-weight:700;color:var(--soft);display:grid;gap:3px;justify-items:center}
+.tools button span{font:22px/1 var(--emoji);width:24px;height:24px;display:grid;place-items:center;border-radius:5px}
+.tools button.on{border-color:var(--pine);background:#e2f3ea;color:var(--pine);box-shadow:0 0 0 2px var(--pine) inset}
+.help{font-size:13px;color:var(--soft);margin:10px 0 8px;min-height:3.9em}
+.big{display:block;width:100%;border:0;border-radius:12px;padding:12px;font-weight:800;font-size:15px;background:var(--pine);color:#fff;box-shadow:0 4px 0 #124a34;margin-top:8px}
+.big:active{transform:translateY(2px);box-shadow:0 2px 0 #124a34}
+.big.red{background:var(--red);box-shadow:0 4px 0 var(--red2)}
+.big:disabled{background:#c9c2b3;box-shadow:none;cursor:not-allowed;color:#6d675b}
+#shareBox textarea{width:100%;margin-top:10px;font:12px/1.3 ui-monospace,monospace;border:2px solid var(--line);border-radius:10px;padding:8px;height:74px;resize:none;background:#fff;word-break:break-all}
+.row{display:flex;gap:8px;margin-top:8px}
+.row>*{flex:1;text-align:center;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:10px;padding:8px;font-weight:700;font-size:14px;text-decoration:none}
+.shortrow{display:flex;gap:6px;margin-top:8px}.shortrow button{border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px}.shortrow input{flex:1;min-width:0;font:13px ui-monospace,monospace;border:2px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff}
+.note{font-size:12.5px;color:var(--soft);margin:8px 0 0}
+
+/* ---------- player ---------- */
+#player{max-width:680px;margin:0 auto;padding:10px 12px 28px;position:relative}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:14px;margin-bottom:10px;min-height:34px}
+.phead .ptitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phead .stat{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.pill{background:var(--night2);border-radius:999px;padding:5px 11px}
+.iconbtn.off{opacity:.45;text-decoration:line-through}
+.iconbtn{background:var(--night2);border:0;border-radius:999px;padding:5px 11px;font-weight:700;font-size:14px;color:var(--cream)}
+#pstage{position:relative}
+.view{position:relative;aspect-ratio:10/8;overflow:hidden;border-radius:8px;background:var(--floor,#1b2a4a);box-shadow:0 0 0 4px var(--cream),0 10px 0 4px rgba(0,0,0,.3);touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .18s}
+.view.fade{opacity:0}
+.view.bump{animation:bump .15s}
+.view.ouch{animation:ouch .3s}
+@keyframes bump{50%{transform:translate(var(--bx,0),var(--by,0))}}
+@keyframes ouch{30%{filter:brightness(2.2) saturate(.2)}}
+#pworld{position:absolute;left:0;top:0;height:100%;will-change:transform}
+#pgrid{height:100%}
+#pme,.foe{position:absolute;left:0;top:0;display:grid;place-items:center;font-family:var(--emoji);line-height:1;will-change:translate;pointer-events:none}
+.me{animation:pop .12s}
+.foe{display:grid;place-items:center;font-family:var(--emoji);line-height:1;will-change:translate;pointer-events:none;filter:drop-shadow(0 0 3px rgba(255,60,60,.8))}
+.fl{scale:-1 1}
+.dust{position:absolute;border-radius:50%;background:#fff6d8;box-shadow:0 0 6px #ffd76a;pointer-events:none;animation:dust .42s ease-out forwards}
+@keyframes dust{to{opacity:0;scale:.2;translate:var(--dx,0) -.3em}}
+.foe.pal{filter:drop-shadow(0 0 4px rgba(90,235,130,.95))}
+.foe.poof{animation:poof .45s ease-out forwards}
+@keyframes poof{to{opacity:0;scale:1.9;rotate:25deg;filter:brightness(3)}}
+.cell.pet{position:relative;overflow:visible}
+.cell.pet::after{content:"\1F43E";position:absolute;right:-.08em;bottom:-.1em;font-size:.36em;line-height:1;filter:drop-shadow(0 0 2px #2ecc71)}
+.gl{display:block;line-height:1}
+.spr{width:1.2em;height:1.2em;display:block;pointer-events:none}
+label .spr{display:inline-block;vertical-align:-.3em}
+button .spr{margin:auto}
+@keyframes pop{from{transform:scale(.8)}}
+.dialog{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;background:var(--cream);color:var(--ink);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 0 rgba(0,0,0,.3);border:3px solid var(--ink);cursor:pointer}
+.dialog .who{font:34px/1 var(--emoji)}
+.dialog p{margin:0;font-size:16px;overflow-wrap:anywhere}
+.dialog small{display:block;color:var(--soft);font-size:12px;margin-top:4px}
+#bubble{position:absolute;left:8px;right:8px;top:8px;z-index:3;background:var(--cream);color:var(--ink);border-radius:12px;padding:8px 12px;display:flex;gap:10px;align-items:center;border:3px solid var(--ink);pointer-events:none}
+#bubble span{font:26px/1 var(--emoji)}
+#bubble p{margin:0;font-size:15px;overflow-wrap:anywhere}
+#pmsg{text-align:center;min-height:24px;margin:14px 0 0;color:var(--gold);font-weight:700;font-size:14px}
+.dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,58px);gap:6px;justify-content:center;margin-top:8px;touch-action:manipulation}
+.dpad button,.pad2 button{border:0;border-radius:14px;background:var(--cream);color:var(--ink);font-size:22px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.35);touch-action:none;user-select:none;-webkit-user-select:none}
+.dpad button:active,.pad2 button:active{transform:translateY(2px)}
+.dpad .u{grid-column:2}.dpad .l{grid-column:1;grid-row:2}.dpad .d{grid-column:2;grid-row:2}.dpad .r{grid-column:3;grid-row:2}
+.pad2{display:flex;gap:8px;margin-top:8px;justify-content:space-between}
+.pad2 button{height:62px;width:72px}
+.pad2 .jump{width:140px;background:var(--gold);font-size:17px;letter-spacing:.06em}
+.pad2 div{display:flex;gap:8px}
+@media (pointer:fine){.dpad,.pad2{display:none}}
+.screen{position:absolute;inset:0;z-index:5;background:linear-gradient(180deg,rgba(18,59,59,.95),rgba(27,77,76,.98));border-radius:8px;display:grid;place-content:center;justify-items:center;text-align:center;padding:20px;gap:10px;overflow:hidden}
+.screen .hero{font:64px/1 var(--emoji)}
+.screen h1{margin:0;font-size:clamp(22px,5vw,34px);line-height:1.15;overflow-wrap:anywhere;max-width:20ch}
+.screen .from{color:var(--gold);font-weight:700;margin:0}
+.cvprev{margin:8px 0 4px;border-radius:10px;padding:12px 10px;display:grid;justify-items:center;gap:3px;text-align:center;color:#fff;background:linear-gradient(180deg,#123b3b,#1b4d4c)}
+.cvprev span{font:30px/1 var(--emoji)}.cvprev b{font-size:15px;line-height:1.2;overflow-wrap:anywhere}.cvprev .from{color:var(--gold);font-size:12px;font-weight:700}
+.screen .how{color:#b9c5d6;font-size:14px;max-width:36ch;margin:4px 0}
+.screen .big{width:auto;padding:12px 26px;position:relative;z-index:2}
+.screen .sub{font-size:13px;color:#b9c5d6;margin:0}
+.flake{position:absolute;top:-20px;color:#fff;opacity:.7;animation:fall linear infinite;pointer-events:none}
+@keyframes fall{to{transform:translateY(560px) rotate(180deg)}}
+@media (prefers-reduced-motion:reduce){.flake,.me,.view.bump,.view.ouch{animation:none}.flake{display:none}.view{transition:none}}
+.pfoot{text-align:center;margin-top:18px;font-size:13px;color:#8fa0b6}
+.pfoot a{color:#b9c5d6}
+
+/* ===== Leadership Quest additions ===== */
+.mock{display:inline-block;margin-left:8px;background:var(--gold);color:var(--ink);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px}
+.cell[data-lb]{position:relative;overflow:visible}
+.cell[data-lb]::after{content:attr(data-lb);position:absolute;left:50%;bottom:-.1em;transform:translateX(-50%);font:800 .27em/1.15 system-ui,sans-serif;white-space:nowrap;background:rgba(14,26,43,.88);color:#fff;padding:.1em .35em;border-radius:.3em;z-index:2;pointer-events:none}
+.cell.ask{position:relative;overflow:visible}
+.cell.ask::before{content:"?";position:absolute;right:-.05em;top:-.15em;font:900 .38em/1 system-ui,sans-serif;background:var(--gold);color:var(--ink);width:1.2em;height:1.2em;border-radius:50%;display:grid;place-items:center;z-index:2;box-shadow:0 0 0 2px var(--ink);animation:askb 1.2s ease-in-out infinite}
+.cell.ask.fl::before{scale:-1 1}
+@keyframes askb{50%{translate:0 -.15em}}
+.foe .lb{position:absolute;left:50%;top:-.42em;translate:-50% 0;font:800 .3em/1.15 system-ui,sans-serif;white-space:nowrap;background:#c5362b;color:#fff;padding:.1em .4em;border-radius:.3em}
+.foe.fl .lb{scale:-1 1}
+.choice{position:absolute;left:8px;right:8px;bottom:8px;z-index:4;background:var(--cream);color:var(--ink);border-radius:12px;padding:12px 14px;box-shadow:0 6px 0 rgba(0,0,0,.3);border:3px solid var(--ink)}
+.choice .q{display:flex;gap:12px;align-items:center}
+.choice .who{font:34px/1 var(--emoji)}
+.choice p{margin:0;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.choice .ans{display:grid;gap:6px;margin-top:10px}
+.choice .ans button{display:flex;gap:10px;align-items:center;text-align:left;border:2px solid var(--ink);background:#fff;border-radius:10px;padding:8px 10px;font-size:15px;color:var(--ink)}
+.choice .ans button:hover{background:#fff4d6}
+.choice .ans b{flex:none;background:var(--ink);color:#fff;width:1.6em;height:1.6em;border-radius:50%;display:grid;place-items:center;font-size:13px}
+.choice small{display:block;color:var(--soft);font-size:12px;margin-top:6px}
+#essBan{position:absolute;left:50%;top:40%;translate:-50% -50%;z-index:4;background:rgba(14,26,43,.92);border:3px solid var(--gold);border-radius:14px;padding:12px 20px;text-align:center;pointer-events:none;animation:ess 3s forwards;min-width:60%}
+#essBan small{display:block;color:var(--gold);letter-spacing:.14em;font-weight:800;font-size:12px;text-transform:uppercase}
+#essBan b{display:block;font-size:24px;color:#fff;margin:2px 0}
+#essBan span{display:block;font-size:14px;color:#cfd8e4}
+@keyframes ess{0%{opacity:0;scale:.9}10%{opacity:1;scale:1}80%{opacity:1}100%{opacity:0}}
+.esspick{margin-top:10px}
+.esspick select{display:block;width:100%;margin-top:4px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-weight:700}
+#essHelp{margin:4px 0 0;font-size:13px;color:var(--soft)}
+#choiceBox .chrow{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin-top:8px;padding:8px;border:2px solid var(--line);border-radius:10px;background:#fff}
+#choiceBox .chrow.right{border-color:var(--pine);background:#eaf6ee}
+#choiceBox .chrow input[type=radio]{width:20px;height:20px;margin:0;grid-row:span 2;accent-color:var(--pine)}
+#choiceBox .chrow input[type=text]{width:100%;padding:7px 9px;border:2px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+#choiceBox .chrow .chR{font-size:13px}
+#lbBox input{max-width:220px}
+@media (prefers-reduced-motion:reduce){.cell.ask::before,#essBan{animation:none}}
+.tools button.xo{opacity:.45;cursor:not-allowed}
+.tools button.xo small{display:block;font-size:10px;font-weight:700;line-height:1.1}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:2px solid var(--line);background:#fff;color:var(--soft);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:700}
+.chips button.on{border-color:var(--pine);background:#e2f3ea;color:var(--ink)}
+#rBad button.on{border-color:var(--red);background:#fde8e3}
+</style>
+</head>
+<body>
+
+<header class="top" id="top">
+  <div><span class="mark">HERON<b>QUESTS</b></span><span class="tag">Build a tiny game about leading others.</span></div>
+  <nav><a id="hubLink" href="hub.html">Class hub</a></nav>
+</header>
+<div id="banner" hidden></div>
+
+<main id="editor" hidden>
+  <section class="panel">
+    <h2><i>1</i> Your card</h2>
+    <label>Card title <input id="fTitle" maxlength="40" placeholder="The Listening Quest" autocomplete="off"></label>
+    <label>From <input id="fFrom" maxlength="24" placeholder="First name only" autocomplete="off"></label>
+    <div class="lbl">Your player</div>
+    <div class="picks" id="avatars"></div>
+    <div class="lbl">Quest cover</div>
+    <div class="picks" id="covers"></div>
+    <div class="cvprev" id="cvPrev" aria-hidden="true"><span id="cvHero"></span><b id="cvTitle"></b><small class="from" id="cvFrom"></small></div>
+    <label>Ending message: what is a servant leader? <textarea id="fEnd" maxlength="200" rows="4" placeholder="In your own words, what does a servant leader do? Or thank someone who leads that way."></textarea></label>
+    <label for="fMusic">Quest music</label>
+    <div class="musrow"><select id="fMusic"></select><button type="button" id="musPrev">▶ Listen</button></div>
+    <button class="ghost" id="resetBtn" type="button">Start over</button>
+  </section>
+
+  <section class="stage">
+    <div class="tabs" id="tabs"></div>
+    <div class="roomtop">
+      <div class="modes" id="modes"></div>
+      <p id="modeHelp"></p>
+      <label class="esspick">This room’s leadership essential <select id="fEss"></select></label>
+      <p id="essHelp"></p>
+      <p id="beat"></p>
+    </div>
+    <div class="gridwrap">
+      <div class="scroller" id="scroller"><div class="grid" id="egrid" aria-label="Room editor grid"></div></div>
+      <div class="scrollbtns" id="scrollBtns" hidden><button type="button" id="scrL" aria-label="Scroll left">◀</button><span>This room is 40 blocks long. Scroll to build the rest.</span><button type="button" id="scrR" aria-label="Scroll right">▶</button></div>
+    </div>
+    <div class="rbox" id="rbox" hidden>
+      <label for="rSong">Song</label>
+      <div class="musrow"><select id="rSong"></select><button type="button" id="rPrev">▶ Listen</button></div>
+      <div class="lbl">Difficulty</div><div class="seg" id="rLevel"></div>
+      <div class="lbl">Leadership words on the notes</div><div class="seg" id="rWords"></div>
+      <div id="rLib">
+        <div class="lbl">Leadership traits that drop (hit these)</div><div class="chips" id="rGood"></div>
+        <div class="lbl">Trap words that drop (let these fall). Look-alikes are the sneaky ones!</div><div class="chips" id="rBad"></div>
+        <label id="rTrapsL">Your trap list. Add your own words, separated by commas <input id="rTraps" type="text" maxlength="160" autocomplete="off"></label>
+      </div>
+      <p class="help" id="rWordsHelp"></p>
+      <div class="lbl">Pictures on the notes</div><div class="seg" id="rPics"></div>
+      <div id="rNoteL"><div class="lbl">Good picture notes look like</div><div class="picks" id="rNote"></div>
+        <div class="lbl">Picture traps (hitting one costs a point). Tap to pick, or pick none.</div><div class="picks" id="rPTraps"></div></div>
+      <div class="lbl">Notes to hit to open the door</div><div class="seg" id="rGoal"></div>
+      <p class="help">Players press <b>D F J K</b> (or the arrow keys) when a note reaches the line. On a phone or tablet, they tap the lanes.</p>
+    </div>
+    <div class="roomrow"><div class="lbl">Room colors</div><div class="picks" id="themes"></div></div>
+    <ul class="checks" id="checks"></ul>
+  </section>
+
+  <section class="panel">
+    <h2><i>2</i> Build</h2>
+    <p class="help" id="rkHelp" hidden>Rhythm rooms have nothing to place. Pick the song, difficulty, and note look on the left. Then test play to see if it feels right.</p>
+    <div class="tools" id="tools"></div>
+    <p class="help" id="toolHelp"></p>
+    <div class="picks" id="toolPicks"></div>
+    <div id="talkBox" hidden>
+      <label>What does <span id="talkWho"></span> say? <textarea id="fTalk" maxlength="140" rows="3" placeholder="Type their message"></textarea></label>
+    </div>
+    <div id="lbBox" hidden>
+      <label>Name it (optional) <input id="fLb" type="text" maxlength="14" placeholder="Bragging" autocomplete="off"></label>
+      <p class="help">The name shows on the danger or chaser. Click one you already placed to rename it.</p>
+    </div>
+    <div id="choiceBox" hidden>
+      <label>What does <span id="chWho"></span> ask? <textarea id="chQ" maxlength="140" rows="2" placeholder="A new kid is sitting alone at lunch. What do you do?"></textarea></label>
+      <div class="lbl">Answers. Click the circle next to the servant-leader answer.</div>
+      <div class="chrow"><input type="radio" name="chRight" value="0" aria-label="Answer 1 is the servant-leader answer"><input type="text" class="chA" data-n="0" maxlength="60" placeholder="Answer 1"><input type="text" class="chR" data-n="0" maxlength="120" placeholder="What they say back if the player picks it"></div>
+      <div class="chrow"><input type="radio" name="chRight" value="1" aria-label="Answer 2 is the servant-leader answer"><input type="text" class="chA" data-n="1" maxlength="60" placeholder="Answer 2"><input type="text" class="chR" data-n="1" maxlength="120" placeholder="What they say back if the player picks it"></div>
+      <div class="chrow"><input type="radio" name="chRight" value="2" aria-label="Answer 3 is the servant-leader answer"><input type="text" class="chA" data-n="2" maxlength="60" placeholder="Answer 3 (optional)"><input type="text" class="chR" data-n="2" maxlength="120" placeholder="What they say back if the player picks it"></div>
+    </div>
+    <div id="crateBox" hidden>
+      <div class="lbl">What is inside this crate?</div>
+      <div class="picks" id="crateIn"></div>
+      <p class="help" id="crateNote"></p>
+    </div>
+    <h2><i>3</i> Test and share</h2>
+    <button class="big" id="testBtn" type="button">▶ Test play this room</button>
+    <button class="big red" id="linkBtn" type="button">Get my quest link</button>
+    <div id="shareBox" hidden>
+      <textarea id="linkOut" readonly aria-label="Your quest link"></textarea>
+      <div class="row"><button id="copyBtn" type="button">Copy link</button><a id="openLink" target="_blank" rel="noopener">Open quest</a></div>
+      <div class="row"><button id="shortBtn" type="button">✂️ Make a short link</button></div>
+      <div class="shortrow" id="shortRow" hidden><input id="shortOut" readonly aria-label="Short link"><button id="shortCopy" type="button">Copy</button></div>
+      <p class="note" id="shortNote" hidden></p>
+      <div class="row" id="formRow" hidden><a id="formLink" target="_blank" rel="noopener">✅ Turn it in</a></div>
+      <p class="note">This link <b>is</b> your quest. If you change anything, get a new link.</p>
+    </div>
+  </section>
+</main>
+
+<main id="player" hidden>
+  <div class="phead">
+    <div class="ptitle" id="ptitle"></div>
+    <div class="stat">
+      <span class="pill" id="pscore" hidden></span><span class="pill" id="pgifts"></span><span class="pill" id="pkeys" hidden></span><span class="pill" id="proom"></span>
+      <button class="iconbtn" id="musicBtn" type="button" aria-label="Music on or off" title="Music on or off">🎵</button>
+      <button class="iconbtn" id="muteBtn" type="button" aria-label="Sound on or off">🔊</button>
+      <button class="iconbtn" id="backBtn" type="button" hidden>✎ Back to editor</button>
+    </div>
+  </div>
+  <div id="pstage">
+    <div class="view" id="pview"><div id="pworld"><div class="grid" id="pgrid" aria-label="Game"></div><div id="pme"></div></div><canvas id="rcan" hidden aria-label="Rhythm game: press D F J K or tap the lanes"></canvas></div>
+    <div id="bubble" hidden><span id="bwho"></span><p id="btext"></p></div>
+    <div class="choice" id="choice" hidden role="dialog" aria-label="Choose an answer"><div class="q"><span class="who" id="cwho"></span><p id="cq"></p></div><div class="ans" id="cans"></div><small>What would a servant leader do? Click an answer or press 1, 2, or 3.</small></div>
+    <div id="essBan" hidden></div>
+    <div class="dialog" id="dialog" hidden><span class="who" id="dwho"></span><div><p id="dtext"></p><small>Press any key or tap to continue</small></div></div>
+    <div class="screen" id="titleScreen" hidden>
+      <div class="hero" id="tHero"></div><h1 id="tTitle"></h1><p class="from" id="tFrom"></p>
+      <p class="how">Play through every room to open the message. Some characters will ask what a leader would do. Arrow keys move. Space jumps. On a phone, use the buttons or tap.<span id="tRhythm" hidden> Rhythm rooms: press D F J K or tap the lanes.</span></p>
+      <button class="big red" id="goBtn" type="button">Start the quest ▶</button>
+    </div>
+    <div class="screen" id="endScreen" hidden>
+      <div class="hero" id="eHero"></div><h1 id="eText"></h1><p class="from" id="eFrom"></p>
+      <p class="sub" id="eGifts"></p>
+      <button class="big" id="againBtn" type="button">Play again</button>
+    </div>
+    <div class="screen" id="brokenScreen" hidden>
+      <div class="hero">📭</div><h1>This card didn't open</h1>
+      <p class="how">The link looks cut off. Ask the sender to copy the whole link and send it again.</p>
+    </div>
+  </div>
+  <p id="pmsg" aria-live="polite"></p>
+  <div class="dpad" id="dpad">
+    <button class="u" data-d="0,-1" aria-label="Up">▲</button><button class="l" data-d="-1,0" aria-label="Left">◀</button>
+    <button class="d" data-d="0,1" aria-label="Down">▼</button><button class="r" data-d="1,0" aria-label="Right">▶</button>
+  </div>
+  <div class="pad2" id="pad2" hidden>
+    <div><button data-k="l" aria-label="Left">◀</button><button data-k="r" aria-label="Right">▶</button></div>
+    <button class="jump" data-k="j">JUMP</button>
+  </div>
+  <p class="pfoot" id="pfoot">Made with Heron Quests · <a id="makeLink" href="./">Make your own</a> · <a id="editLink" href="#">Edit a copy</a></p>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ===== Teacher settings ===== */
+const CONFIG = {
+  PORTAL_URL: 'https://script.google.com/a/macros/ridgefieldsd.org/s/AKfycbxaokDekSXikdo-kWu4oHau6sLZDHT_TIJlnjYRIBbUMzw4i9JYTNnCbTCYPbU9s85Z/exec',      // Heron Game Center web app link (ends in /exec). Shows a one-click "Turn it in" button.
+  SHORTENER: 'is.gd',  // 'is.gd' makes short links when a student clicks Make a short link. Set to '' to hide the button.
+  FORM_URL: '',        // or a Google Form link instead (only used if PORTAL_URL is empty)
+  HUB_URL: 'hub.html#lq'  // the Leadership Quest hub (only quests, no holiday cards)
+};
+
+/* ===== The 8 Essentials (CharacterStrong servant leadership) =====
+   Each one is [name, what it means]. Edit the wording any time. Keep the order: links store the number. */
+const ESSENTIALS = [
+  ['Patience', 'Control your impulses. Respond from your values, not your urges.'],
+  ['Kindness', 'Give attention, appreciation, and encouragement. Even to people you’re not fond of.'],
+  ['Honesty', 'Be free from deception. Tell the truth, even the hard parts, with respect.'],
+  ['Respect', 'Treat people like they’re important. Every person. Every job.'],
+  ['Selflessness', 'Meet the needs of others. Serve first.'],
+  ['Forgiveness', 'Let go of resentment. Separate the behavior from the person.'],
+  ['Humility', 'No pride, arrogance, or pretense. Give others the credit.'],
+  ['Commitment', 'Stick to your choice. Do what you said you would do.']
+];
+/* What each game type stands for in a Leadership Quest. */
+/* Rhythm rooms: notes can show words. The 8 Essentials are good notes. Traps (non-traits) cost a point if you hit them. */
+/* Look-alike traps first (Selflessness vs Selfishness!), then other non-traits. Students pick which ones drop, or type their own. */
+const TRAP_LIB = ['Impatience', 'Unkindness', 'Dishonesty', 'Disrespect', 'Selfishness', 'Grudges', 'Humiliation', 'Quitting',
+  'Pride', 'Gossip', 'Lying', 'Bragging', 'Arrogance', 'Laziness', 'Revenge', 'Showing off', 'Rudeness', 'Jealousy'];
+const NONTRAITS = TRAP_LIB.slice(0, 8).join(', ');
+/* Picture traps for Rhythm rooms: [sprite, name]. Append only, never reorder. */
+const PTRAPS = [['🪨', 'Coal'], ['grump', 'The Grump'], ['😤', 'Ego'], ['🙄', 'Eye rolling'], ['🤥', 'Lying'], ['📱', 'Ignoring people'], ['🗣️', 'Gossip'], ['😴', 'Giving up']];
+const PTRAP_KEYS = PTRAPS.map(t => t[0]);
+/* Pictures are on unless saved off. Older rooms: pictures were on only when words were off. Only store what differs, so beaten rooms stay beaten. */
+const picsOn = r => r.pc === 1 || (r.pc !== 0 && !r.tw);
+const ALLGOOD = () => ESSENTIALS.map(e => e[0]).join(', ');
+const cleanGood = v => { const ok = ESSENTIALS.map(e => e[0]); const g = (typeof v === 'string' ? v : '').split(',').map(w => w.trim()).filter(w => ok.includes(w)); return g.length ? ok.filter(w => g.includes(w)).join(', ') : ok.join(', '); };
+const cleanTraps = v => (typeof v === 'string' ? v : '').split(',').map(w => str(w, 14).trim()).filter(Boolean).slice(0, 12).join(', ');
+const LEADQ = {
+  x: 'Scenario room: someone brings a problem. Add a Choice character so the player decides what a servant leader would do.',
+  j: 'Obstacle room: what gets in the way of this essential? Name your dangers (Bragging, Blaming, Giving up) and make the player climb past them.',
+  r: 'Pressure room: what pushes people to skip this essential? Add a chaser and name it, like Me First or Peer Pressure.',
+  k: 'Habit room: leadership is something you practice every day. Keep the beat to pass. Explain the habit in your ending message.'
+};
+
+/* Card cover colors for the title and ending screens. [name, background, name color]. 0 = the classic look old links keep. Append only. */
+const COVERS = [
+  ['Classic', 'linear-gradient(180deg,#123b3b,#1b4d4c)', ''],
+  ['Holly red', 'linear-gradient(180deg,#6e111c,#a3202d)', '#ffd76a'],
+  ['Evergreen', 'linear-gradient(180deg,#0c3524,#1d5a3e)', '#ffd76a'],
+  ['Aurora', 'linear-gradient(160deg,#2c1b4f,#1b5a6b)', '#9ff2d0'],
+  ['Candy cane', 'repeating-linear-gradient(135deg,#a51d29 0 22px,#bf2f3b 22px 44px)', '#fff1b0'],
+  ['Gingerbread', 'linear-gradient(180deg,#4d2a17,#82502f)', '#ffd9a0'],
+  ['Frosty blue', 'linear-gradient(180deg,#173f66,#2f6fa6)', '#e6f6ff'],
+  ['Golden night', 'linear-gradient(180deg,#2e2104,#6b4d0c)', '#ffe28a'],
+  ['Berry', 'linear-gradient(180deg,#3d0f35,#7a2766)', '#ffc2e8'],
+  ['Midnight purple', 'linear-gradient(180deg,#160f33,#33256b)', '#c9b8ff']
+];
+function coverPreview() {
+  paintCover([$('cvPrev')], card.cv || 0); glyph($('cvHero'), card.a); $('cvTitle').textContent = card.t.trim() || 'A Leadership Quest';
+  $('cvFrom').textContent = card.f.trim() ? 'A leadership quest from ' + card.f.trim() : 'A leadership quest';
+}
+function paintCover(els, cv) {
+  const k = COVERS[cv] || COVERS[0];
+  for (const el of els) {
+    el.style.background = cv ? k[1] : '';
+    const fr = el.querySelector('.from'); if (fr) fr.style.color = k[2];
+    el.querySelectorAll('.how,.sub').forEach(t => { t.style.color = cv ? 'rgba(255,255,255,.9)' : ''; });
+  }
+}
+/* ===== Game data ===== */
+const H = 8, XW = 10, SW = 40, MAXR = 8, KEY = 'heronquests.draft.v1', BKEY = 'heronquests.beaten.v1';
+const SETS = {
+  a: ['🧑‍🎓','🦸','🐧','⛄','🦌','🧝','🐻','🦊','🐱','🐶','🦉','🤖','🐦','🎅','gingy','grump','sweater','🐻‍❄️','🐇','🦭','🐿️'],
+  b: ['🟩','🟫','⬜','🟦','🟪','🧱','🎄','🌲','🏠','📦','gbwall','candy','🧊'],
+  h: ['😤','🤥','🗣️','😴','📱','🙄','⏰','🚧','🔥','🌵','⚡','💣','👾','🦀','icicle','grump'],
+  r: ['🪧','🏫','📚','✨','🌟','💫','👣','🍂','🌸','🎵','❄️','flake','iceflake','🌨️','holly','cane','🎀','🕯️','⬜','🟩','🧱','🌲'],
+  g: ['⭐','🤝','👂','💡','❤️','🌱','🧭','🏅','🙌','🎁','🍪','🔔','🍬','🧦','💎','🍫','bauble','cane','☕','🥛'],
+  e: ['grump','🌪️','👥','📱','⏰','👻','👾','🐺','🐝','🦇','🤖','🦀'],
+  c: ['crate','📦','🧰'],
+  l: ['lockdoor','gate','🔐'],
+  t: ['🧑‍🏫','🧑‍🎓','🧑‍🔧','🧒','👧','👦','🙋','🧑‍🍳','🧑‍⚕️','🧑‍💼','🪧','🎅','🤶','🧝','⛄','🦌','🐧','🐻','👵','👴','🐶','🐱','📬','🎄','👻','gingy','grump','sweater','🐻‍❄️','🦭','🐇','🐿️','🦔','🦉','🐺','🦫']
+};
+SETS.q = SETS.t;
+/* Pets hunt Chasers. Append only, never reorder. */
+SETS.p = ['🐶','🐱','🦊','🐧','🦉','🐻‍❄️','🦌','🐉'];
+/* Card music: '' = mix of every song (default, and what old links get), 'none' = quiet, or one track. */
+const TRACKS = ['jingle-bells', 'snowy-puzzle-loop', 'deck-the-halls', 'we-wish-you', 'silent-night'];
+const TRACK_NAMES = ['Jingle Bells', 'Snowy Puzzle Loop', 'Deck the Halls', 'We Wish You a Merry Christmas', 'Silent Night'];
+const COLORS = { '🟩': '#3fae5a', '🟫': '#8c5b36', '⬜': '#eef2f6', '🟦': '#3f7fdc', '🟪': '#8a55c9' };
+/* Hand-drawn holiday sprites (no emoji exists for these). Drawn as tiny SVGs so they look the same on every device. */
+const SVG = s => "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>" + s + "</svg>");
+const FLAKE = (c, w) => "<defs><g id='a' stroke='" + c + "' stroke-width='" + w + "' stroke-linecap='round' fill='none'><path d='M16 16V3M16 7l-3.5-3M16 7l3.5-3M16 11.5l-4-3M16 11.5l4-3'/></g></defs>" +
+  [0, 60, 120, 180, 240, 300].map(r => "<use href='#a' transform='rotate(" + r + " 16 16)'/>").join('') + "<circle cx='16' cy='16' r='2.2' fill='" + c + "'/>";
+const ART = {
+  crate: ['Mystery crate', SVG(
+    "<rect x='2' y='4' width='28' height='25' rx='2' fill='#b07a3e'/><rect x='2' y='4' width='28' height='25' rx='2' fill='none' stroke='#6e4520' stroke-width='2'/>" +
+    "<path d='M4 6l24 21M28 6L4 27' stroke='#8a5a2b' stroke-width='3'/><rect x='9' y='9.5' width='14' height='14' rx='3' fill='#ffd54a' stroke='#6e4520' stroke-width='1.5'/>" +
+    "<text x='16' y='21.5' font-family='Arial,sans-serif' font-size='12' font-weight='bold' text-anchor='middle' fill='#6e4520'>?</text>")],
+  lockdoor: ['Locked door', SVG(
+    "<rect x='4' y='2' width='24' height='29' rx='3' fill='#7a4a22'/><path d='M10 2v29M16 2v29M22 2v29' stroke='#5e3616' stroke-width='1.4'/>" +
+    "<path d='M12.5 15v-3a3.5 3.5 0 0 1 7 0v3' fill='none' stroke='#c9a23a' stroke-width='2.2'/><rect x='10.5' y='14.5' width='11' height='9' rx='1.6' fill='#ffd54a' stroke='#8a6a12' stroke-width='1'/>" +
+    "<circle cx='16' cy='18.2' r='1.5' fill='#5e3616'/><path d='M16 19v2.6' stroke='#5e3616' stroke-width='1.4'/>")],
+  gate: ['Locked gate', SVG(
+    "<rect x='2' y='2' width='28' height='29' fill='#2f3542' opacity='.35'/><path d='M3 4h26M3 29h26' stroke='#4b5563' stroke-width='3'/>" +
+    "<path d='M7 4v25M12.5 4v25M19.5 4v25M25 4v25' stroke='#6b7280' stroke-width='2.6'/>" +
+    "<path d='M13 15v-2.6a3 3 0 0 1 6 0V15' fill='none' stroke='#c9a23a' stroke-width='2'/><rect x='11' y='14.5' width='10' height='8.5' rx='1.5' fill='#ffd54a' stroke='#8a6a12' stroke-width='1'/>" +
+    "<circle cx='16' cy='18' r='1.3' fill='#374151'/>")],
+  gingy: ['Gingerbread kid', SVG(
+    "<g stroke='#a8622c' stroke-linecap='round' stroke-width='6.5'><path d='M11 14L5 11M21 14L27 11M13.5 22L10.5 28M18.5 22L21.5 28'/></g>" +
+    "<ellipse cx='16' cy='18' rx='6.5' ry='7' fill='#a8622c'/><circle cx='16' cy='8.5' r='6.5' fill='#a8622c'/>" +
+    "<g stroke='#fff' stroke-width='1.3' stroke-linecap='round' fill='none'><path d='M4.5 8.6l-1.3 3.2M7.6 9.6l-1.3 3.2M27.5 8.6l1.3 3.2M24.4 9.6l1.3 3.2M8.3 26.4l3.3 1.2M23.7 26.4l-3.3 1.2M13 11q3 2.4 6 0'/></g>" +
+    "<circle cx='13.6' cy='7.6' r='1.2' fill='#3a1d0b'/><circle cx='18.4' cy='7.6' r='1.2' fill='#3a1d0b'/>" +
+    "<circle cx='16' cy='16' r='1.5' fill='#e2333a'/><circle cx='16' cy='20.5' r='1.5' fill='#2ca05a'/>")],
+  grump: ['Grump', SVG(
+    "<polygon fill='#4f8a22' points='29.5 17.0 27.4 18.6 29.0 20.6 26.5 21.5 27.4 23.9 24.7 24.2 24.8 26.7 22.2 26.2 21.6 28.7 19.2 27.5 17.9 29.7 16.0 27.9 14.1 29.7 12.8 27.5 10.4 28.7 9.8 26.2 7.2 26.7 7.3 24.2 4.6 23.9 5.5 21.5 3.0 20.6 4.6 18.6 2.5 17.0 4.6 15.4 3.0 13.4 5.5 12.5 4.6 10.1 7.3 9.8 7.2 7.3 9.8 7.8 10.4 5.3 12.8 6.5 14.1 4.3 16.0 6.1 17.9 4.3 19.2 6.5 21.6 5.3 22.2 7.8 24.8 7.3 24.7 9.8 27.4 10.1 26.5 12.5 29.0 13.4 27.4 15.4'/>" +
+    "<ellipse cx='16' cy='17.5' rx='10' ry='9.5' fill='#7cc243'/>" +
+    "<ellipse cx='12' cy='15' rx='3' ry='3.3' fill='#fff6a8'/><ellipse cx='20' cy='15' rx='3' ry='3.3' fill='#fff6a8'/>" +
+    "<circle cx='12.8' cy='15.8' r='1.5' fill='#c0392b'/><circle cx='19.2' cy='15.8' r='1.5' fill='#c0392b'/>" +
+    "<g stroke='#2b4d12' stroke-width='2.2' stroke-linecap='round' fill='none'><path d='M8 10.5l6.5 2.6M24 10.5l-6.5 2.6M11.5 24q4.5-3.6 9 0'/></g>" +
+    "<path d='M13.4 22.9l1.2 2 1-2.3z' fill='#fff'/>")],
+  sweater: ['Teacher in a holiday sweater', SVG(
+    "<defs><clipPath id='b'><path d='M4 32c0-8 4-12.5 12-12.5S28 24 28 32z'/></clipPath></defs>" +
+    "<g clip-path='url(#b)'><rect width='32' height='32' fill='#c8323a'/>" +
+    "<path d='M2 28.5l2.3 2.2 2.3-2.2 2.3 2.2 2.3-2.2 2.3 2.2 2.3-2.2 2.3 2.2 2.3-2.2 2.3 2.2 2.3-2.2 2.3 2.2 2.3-2.2 2.3 2.2' fill='none' stroke='#fff' stroke-width='1.3'/>" +
+    "<circle cx='8.5' cy='24.5' r='.8' fill='#fff'/><circle cx='23.5' cy='24.5' r='.8' fill='#fff'/></g>" +
+    "<path d='M16 21.6l3.2 5h-6.4z' fill='#2e8b3e'/><circle cx='16' cy='21.6' r='.85' fill='#ffd54a'/><circle cx='15.1' cy='25' r='.5' fill='#ffd54a'/><circle cx='17' cy='23.9' r='.5' fill='#fff'/>" +
+    "<rect x='14' y='16' width='4' height='3.8' fill='#d9a274'/><path d='M12.4 19.7q3.6 2.2 7.2 0' fill='none' stroke='#9e2129' stroke-width='1.4'/>" +
+    "<circle cx='9.8' cy='11' r='1.6' fill='#d9a274'/><circle cx='22.2' cy='11' r='1.6' fill='#d9a274'/><ellipse cx='16' cy='10.5' rx='6.2' ry='6.8' fill='#e8b88a'/>" +
+    "<path d='M9.6 10.5C9 3.4 13 2.6 16 2.6s7.2 1 6.5 7.9c-.6-2-1.6-3.2-3-3.7-2.3 1.6-6 2-9.9 3.7z' fill='#1c1a1f'/>" +
+    "<ellipse cx='13.6' cy='11.2' rx='.9' ry='1.05' fill='#2b2018'/><ellipse cx='18.4' cy='11.2' rx='.9' ry='1.05' fill='#2b2018'/>" +
+    "<path d='M14 14.2q2 1.4 4 0' fill='none' stroke='#8a4b2e' stroke-width='.8' stroke-linecap='round'/>")],
+  cane: ['Candy cane', SVG(
+    "<path d='M20 29V11a5 5 0 0 0-10 0' fill='none' stroke='#fff' stroke-width='5' stroke-linecap='round'/>" +
+    "<path d='M20 29V11a5 5 0 0 0-10 0' fill='none' stroke='#e2333a' stroke-width='5' stroke-dasharray='2.6 2.6'/>")],
+  holly: ['Holly', SVG(
+    "<g fill='#2e8b3e'><ellipse cx='10' cy='13' rx='8' ry='4.2' transform='rotate(-25 10 13)'/><ellipse cx='22' cy='13' rx='8' ry='4.2' transform='rotate(25 22 13)'/><ellipse cx='16' cy='22' rx='4.2' ry='8' transform='rotate(8 16 22)'/></g>" +
+    "<g stroke='#1d5e29' stroke-width='1' fill='none'><path d='M4 16L15 11M28 16L17 11M15 28L16.5 17'/></g>" +
+    "<circle cx='14' cy='15' r='2.8' fill='#e2333a'/><circle cx='18.5' cy='14.5' r='2.8' fill='#e2333a'/><circle cx='16.3' cy='18.6' r='2.8' fill='#c2242c'/><circle cx='13.2' cy='14.1' r='.8' fill='#fff' opacity='.8'/>")],
+  bauble: ['Ornament', SVG(
+    "<path d='M14 5.5a2 2 0 1 1 4 0' fill='none' stroke='#b48a2c' stroke-width='1.4'/><rect x='12.5' y='6' width='7' height='4' rx='1' fill='#e8b24a'/>" +
+    "<circle cx='16' cy='19.5' r='10.5' fill='#d6303a'/><path d='M5.8 18q10.2 4 20.4 0' stroke='#fff' stroke-width='1.8' fill='none' opacity='.85'/>" +
+    "<ellipse cx='12' cy='15' rx='2.6' ry='3.8' fill='#fff' opacity='.45' transform='rotate(30 12 15)'/>")],
+  icicle: ['Icicles', SVG(
+    "<rect x='1' y='2' width='30' height='5' rx='2.5' fill='#eef6ff'/>" +
+    "<path d='M3 6h7l-3.5 22zM11.5 6h8L15.5 30zM21 6h8l-4 19z' fill='#9fd3f7'/><path d='M5 7l1.5 12M13.5 7l2 15M23 7l1.6 11' stroke='#fff' stroke-width='1.2' opacity='.8'/>")],
+  flake: ['Snowflake', SVG(FLAKE('#ffffff', 2.4))],
+  iceflake: ['Ice snowflake', SVG(FLAKE('#8fd0ff', 2.4))],
+  gbwall: ['Gingerbread block', SVG(
+    "<rect width='32' height='32' fill='#a8622c'/><path d='M0 4q4 4 8 0t8 0 8 0 8 0' fill='none' stroke='#fff' stroke-width='2.6'/>" +
+    "<circle cx='7' cy='18' r='2' fill='#e2333a'/><circle cx='16' cy='18' r='2' fill='#2ca05a'/><circle cx='25' cy='18' r='2' fill='#e8b24a'/><path d='M0 30q4-4 8 0t8 0 8 0 8 0' fill='none' stroke='#fff' stroke-width='2.6'/>"), 1],
+  candy: ['Candy block', SVG(
+    "<rect width='32' height='32' fill='#fff'/><path d='M-8 8L8-8M-8 24L24-8M0 32L32 0M8 40L40 8M24 40L40 24' stroke='#e2333a' stroke-width='5.5'/>"), 1]
+};
+const artName = k => ART[k] ? ART[k][0] : k;
+/* Show one sprite (emoji or hand-drawn) inside an element. */
+/* Feet on the floor: emoji and drawn sprites have empty space under them, so they look like they float.
+   We measure where each one's ink really ends, then nudge it down to the bottom of its tile. */
+const sinkCache = {};
+function sinkOf(k, im) {
+  if (k in sinkCache) return sinkCache[k];
+  try {
+    const cv = document.createElement('canvas'), N = 100; cv.width = 2 * N; cv.height = 3 * N;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    let below; // ink bottom, in em, below the middle of the sprite's box
+    if (im) {
+      if (!im.complete || !im.naturalWidth) return 0;
+      cx.drawImage(im, 0, 0, N, N);
+      below = (lastInk(cx, N, N) / N - 0.5) * 1.2;
+    } else {
+      cx.font = N + 'px ' + getComputedStyle(document.documentElement).getPropertyValue('--emoji');
+      const m = cx.measureText(k);
+      if (!(m.fontBoundingBoxAscent > 0)) return (sinkCache[k] = 0);
+      cx.textBaseline = 'alphabetic'; cx.fillText(k, N / 2, 2 * N);
+      below = ((m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + lastInk(cx, 2 * N, 3 * N) - 2 * N) / N;
+    }
+    // A tile is 1/0.7 em tall, so its floor is 0.714em below the middle. Leave a hair of space.
+    return (sinkCache[k] = Math.max(0, Math.min(0.4, 0.7 - below)));
+  } catch (e) { return (sinkCache[k] = 0); }
+}
+function lastInk(cx, w, h) {
+  const d = cx.getImageData(0, 0, w, h).data;
+  for (let y = h - 1; y >= 0; y--) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 60) return y + 1;
+  return h / 2;
+}
+function glyph(el, k, ground) {
+  const key = k + (ground ? '|g' : '');
+  if (el._g === key) return;
+  el._g = key;
+  if (ART[k] && !ART[k][2]) {
+    const im = new Image(); im.src = ART[k][1]; im.alt = ART[k][0]; im.className = 'spr'; im.draggable = false; el.replaceChildren(im);
+    if (ground && k) { const go = () => { im.style.translate = '0 ' + sinkOf(k, im) + 'em'; }; if (im.complete) go(); else im.onload = go; }
+  } else if (ground && k) {
+    const sp = document.createElement('span'); sp.className = 'gl'; sp.textContent = k; sp.style.translate = '0 ' + sinkOf(k) + 'em'; el.replaceChildren(sp);
+  } else el.textContent = k;
+}
+const THEMES = [
+  ['Snowy night', '#1b2a4a', '#24375f'], ['Cozy cabin', '#5b3b27', '#6b4833'],
+  ['Pine forest', '#15402e', '#1d503b'], ['Aurora', '#2c1b4f', '#3a2767'],
+  ['Candy cane', '#ffe6ea', '#f6ccd3'], ['Fresh snow', '#dfeaf6', '#cbdaeb']
+];
+const MODES = {
+  x: ['Explore', 'Top-down. Walk around, meet characters, answer their questions, and collect every good habit to unlock the door.'],
+  j: ['Jump', 'Platformer. Run, jump, and collect every good habit to unlock the door.'],
+  r: ['Rush', 'Auto-runner. You never stop running. Jump at the right time. Good habits are bonus points.'],
+  k: ['Rhythm', 'Notes fall to the beat of a song. Players hit D F J K as each note reaches the line. Hit enough notes and the door opens.']
+};
+/* Rhythm rooms: difficulty = [name, how it feels, seconds a note takes to fall]. Goals = % of notes to hit. */
+const LEVELS = [['Chill', 'about 1 note a second', 1.75], ['Merry', 'about 2 a second', 1.5], ['Blizzard', 'about 3 a second', 1.25]];
+const GOALS = [50, 70, 85];
+const BEATS = [
+  ['Ki', 'Set the scene. Where are we, and who is this card for?'],
+  ['Shō', 'Build on it. Add something new to find or someone new to meet.'],
+  ['Ten', 'The twist! Surprise your player. Change the game type, the colors, or the mood.'],
+  ['Ketsu', 'The ending. Connect the twist back to the start and lead into your message.']
+];
+const TOOLS = [
+  ['b', 'Block', 'Solid. Build walls, floors, and platforms. Click and drag to paint.'],
+  ['h', 'Danger', 'Something that gets in the way. Touch it and you go back to the start of the room. Give it a name, like Bragging or Blaming.'],
+  ['e', 'Chaser', 'A pressure that chases the player. If it catches them, they go back to the start. Give it a name, like Peer Pressure.'],
+  ['p', 'Pet', 'A loyal friend who hunts down Chasers and zaps them. When the room is clear, it follows the player around. Up to 3 per room.'],
+  ['g', 'Good habit', 'Explore and Jump rooms: collect them all to unlock the door. Rush rooms: bonus points.'],
+  ['c', 'Mystery crate', 'Players bump it to open it. Click a crate to choose what is inside: a key, or a surprise enemy!'],
+  ['l', 'Locked door', 'Blocks the way until the player brings a key. Each key opens one locked door. Hide keys in Mystery crates. Up to 6 per room.'],
+  ['t', 'Character', 'Holds a message for the player. Use one to name this room’s essential. Click one to edit what it says.'],
+  ['q', 'Choice', 'A character who asks a question with 2 or 3 answers. Only the servant-leader answer unlocks the door. Click one to write it.'],
+  ['r', 'Art', 'Decoration. Players pass right through it. The last 4 are secret walls: they look solid, but players walk through. Great for hidden passages!'],
+  ['d', 'Door', 'One per room. It leads to the next room. In your last room, it opens your message.'],
+  ['s', 'Start', 'Where the player begins in this room.'],
+  ['x', 'Eraser', 'Click and drag to remove things.']
+];
+
+/* Mystery crates, locked doors, Choices, and Pets only work in Explore rooms. */
+const XONLY = ['c', 'l', 'q', 'p'], KEYG = '🗝️', MAXLOCK = 6, MAXPET = 3;
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const str = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, n) : '';
+const colsOf = room => room.m === 'r' || room.m === 'j' ? SW : XW;
+function newRoom(m, th, es) {
+  es = es || 0;
+  if (m === 'k') return { m: 'k', th: th || 0, s: 0, c: {}, sg: TRACKS[0], lv: 0, nt: SETS.g[0], gl: 70, es, tw: 1, nw: NONTRAITS, gw: ALLGOOD(), pc: 1, tp: ['🪨', 'grump', '😤'] };
+  if (m === 'x') return { m: 'x', th: th || 0, s: 30, c: { 39: ['d'] }, es };
+  const c = {};
+  for (let x = 0; x < SW; x++) c[7 * SW + x] = ['b', '🟩'];
+  c[6 * SW + 38] = ['d'];
+  return { m, th: th || 0, s: 6 * SW + 1, c, es };
+}
+const newCard = () => ({ v: 2, t: '', f: '', a: SETS.a[0], e: '', mu: 'snowy-puzzle-loop', r: [newRoom('x', 0, 0)] });
+
+/* Anything loaded from a link or storage goes through here. */
+function sanitize(o) {
+  o = o && typeof o === 'object' ? o : {};
+  const card = { v: 2, t: str(o.t, 40), f: str(o.f, 24), a: SETS.a.includes(o.a) ? o.a : SETS.a[0], e: str(o.e, 200), mu: o.mu === 'none' || TRACKS.includes(o.mu) ? o.mu : '', r: [] };
+  // Only store a cover when one was picked, so older links keep the classic look.
+  if (Number.isInteger(o.cv) && o.cv > 0 && o.cv < COVERS.length) card.cv = o.cv;
+  for (const ro of (Array.isArray(o.r) ? o.r.slice(0, MAXR) : [])) {
+    if (!ro || typeof ro !== 'object') continue;
+    const es = Number.isInteger(ro.es) && ro.es >= 0 && ro.es < ESSENTIALS.length ? ro.es : card.r.length % ESSENTIALS.length;
+    if (ro.m === 'k') {
+      card.r.push({ m: 'k', th: Number.isInteger(ro.th) && ro.th >= 0 && ro.th < THEMES.length ? ro.th : 0, s: 0, c: {},
+        sg: TRACKS.includes(ro.sg) ? ro.sg : TRACKS[0], lv: [0, 1, 2].includes(ro.lv) ? ro.lv : 0,
+        nt: SETS.g.includes(ro.nt) ? ro.nt : SETS.g[0], gl: GOALS.includes(ro.gl) ? ro.gl : 70, es,
+        tw: ro.tw === 0 ? 0 : 1, nw: typeof ro.nw === 'string' ? cleanTraps(ro.nw) : NONTRAITS, gw: cleanGood(ro.gw) });
+      { const k = card.r[card.r.length - 1];
+        if (ro.pc === 1 && k.tw) k.pc = 1;
+        const tp = Array.isArray(ro.tp) ? PTRAP_KEYS.filter(x => ro.tp.includes(x)) : [];
+        if (tp.length) k.tp = tp; }
+      continue;
+    }
+    const m = ro.m === 'j' || ro.m === 'r' ? ro.m : 'x', n = (m === 'x' ? XW : SW) * H;
+    const room = { m, th: Number.isInteger(ro.th) && ro.th >= 0 && ro.th < THEMES.length ? ro.th : 0, s: Number.isInteger(ro.s) && ro.s >= 0 && ro.s < n ? ro.s : newRoom(m).s, c: {}, es };
+    let door = false, locks = 0, pets = 0;
+    for (const [k, v] of Object.entries(ro.c && typeof ro.c === 'object' ? ro.c : {})) {
+      const i = Number(k);
+      if (!Number.isInteger(i) || i < 0 || i >= n || i === room.s || !Array.isArray(v)) continue;
+      const ty = v[0];
+      if (ty === 'd') { if (!door) { room.c[i] = ['d']; door = true; } }
+      else if ((ty === 'h' || ty === 'e') && SETS[ty].includes(v[1])) room.c[i] = str(v[2], 14).trim() ? [ty, v[1], str(v[2], 14).trim()] : [ty, v[1]];
+      else if ((ty === 'b' || ty === 'r' || ty === 'g') && SETS[ty].includes(v[1])) room.c[i] = [ty, v[1]];
+      else if (m === 'x' && ty === 'q' && SETS.q.includes(v[1])) room.c[i] = ['q', v[1], str(v[2], 140),
+        [0, 1, 2].map(j => { const a = Array.isArray(v[3]) && Array.isArray(v[3][j]) ? v[3][j] : []; return [str(a[0], 60), str(a[1], 120)]; }),
+        [0, 1, 2].includes(v[4]) ? v[4] : 0];
+      else if (ty === 't' && SETS.t.includes(v[1])) room.c[i] = ['t', v[1], str(v[2], 140)];
+      else if (m === 'x' && ty === 'c' && SETS.c.includes(v[1])) room.c[i] = ['c', v[1], v[2] === KEYG || SETS.e.includes(v[2]) ? v[2] : KEYG];
+      else if (m === 'x' && ty === 'l' && SETS.l.includes(v[1]) && locks < MAXLOCK) { room.c[i] = ['l', v[1]]; locks++; }
+      else if (m === 'x' && ty === 'p' && SETS.p.includes(v[1]) && pets < MAXPET) { room.c[i] = ['p', v[1]]; pets++; }
+    }
+    card.r.push(room);
+  }
+  if (!card.r.length) card.r.push(newRoom('x', 0));
+  return card;
+}
+
+/* ===== Card <-> link ===== */
+function toB64u(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function fromB64u(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  const bin = atob(s), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function pipe(bytes, stream) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+async function encode(card) {
+  const bytes = new TextEncoder().encode(JSON.stringify(card));
+  if (typeof CompressionStream === 'function') {
+    try { return 'z' + toB64u(await pipe(bytes, new CompressionStream('deflate-raw'))); } catch (e) {}
+  }
+  return 'j' + toB64u(bytes);
+}
+async function decode(code) {
+  code = decodeURIComponent(code).trim();
+  let bytes = fromB64u(code.slice(1));
+  if (code[0] === 'z') bytes = await pipe(bytes, new DecompressionStream('deflate-raw'));
+  else if (code[0] !== 'j') throw new Error('bad code');
+  return sanitize(JSON.parse(new TextDecoder().decode(bytes)));
+}
+const baseUrl = () => location.href.split('#')[0];
+/* Short links from is.gd (no account or key). Only sent when the student clicks Make a short link. JSONP, because is.gd has no CORS. */
+function shorten(url) {
+  return new Promise((ok, no) => {
+    if (url.length > 5000) return no(new Error('long'));
+    const cb = 'hcShort' + Date.now(), sc = document.createElement('script');
+    const done = () => { delete window[cb]; sc.remove(); clearTimeout(t); };
+    const t = setTimeout(() => { done(); no(new Error('slow')); }, 8000);
+    window[cb] = r => { done(); r && /^https:\/\/is\.gd\/\w+$/.test(r.shorturl) ? ok(r.shorturl) : no(new Error(r && r.errorcode === 1 ? 'long' : 'fail')); };
+    sc.onerror = () => { done(); no(new Error('blocked')); };
+    sc.src = 'https://is.gd/create.php?format=json&callback=' + cb + '&url=' + encodeURIComponent(url);
+    document.head.appendChild(sc);
+  });
+}
+
+/* ===== Grid helpers (shared by editor and player) ===== */
+function setGrid(g, cols) {
+  if (g.children.length !== cols * H) {
+    g.textContent = '';
+    for (let i = 0; i < cols * H; i++) { const c = document.createElement('div'); c.className = 'cell'; c.dataset.i = i; g.appendChild(c); }
+  }
+  g.dataset.cols = cols;
+  g.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
+}
+function fitGrid(g) { g.style.fontSize = Math.max(8, g.clientWidth / (+g.dataset.cols || XW) * 0.7) + 'px'; }
+function watchGrid(g) {
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => fitGrid(g)).observe(g);
+  window.addEventListener('resize', () => fitGrid(g));
+}
+function paintTheme(el, th) { el.style.setProperty('--floor', THEMES[th][1]); el.style.setProperty('--gline', THEMES[th][2]); }
+/* Most side-view emoji (bird, deer) are drawn facing left. Flip them so sprites face right. */
+const FACES_LEFT = ['🐦', '🦌', '🐇', '🐿️', '🦔', '🦭', '🦫'];
+const flipFor = (emo, face) => FACES_LEFT.includes(emo) ? face > 0 : face < 0;
+function paintCell(c, it, who, locked) {
+  let t = '', bg = '', cls = 'cell';
+  if (who) { t = who; if (flipFor(who, P.face)) cls += ' fl'; }
+  else if (it && (it[0] === 't' || it[0] === 'q' || it[0] === 'p') && flipFor(it[1], 1)) cls += ' fl';
+  if (it && it[0] === 'p' && !who) cls += ' pet';
+  if (it && it[0] === 'q' && !who && !(P.solved && P.solved.has(+c.dataset.i) && !$('player').hidden)) cls += ' ask';
+  if (it && (it[0] === 'h' || it[0] === 'e') && it[2] && !who) c.dataset.lb = it[2]; else delete c.dataset.lb;
+  if (who) t = who;
+  else if (it) {
+    if (it[0] === 'd') t = locked ? '🔒' : '🚪';
+    else if (COLORS[it[1]]) { bg = COLORS[it[1]]; cls += ' blk'; }
+    else if (ART[it[1]] && ART[it[1]][2]) { bg = 'center/100% 100% url("' + ART[it[1]][1] + '")'; cls += ' blk'; }
+    else t = it[1];
+  }
+  c.style.background = bg; glyph(c, t, !!who || (!!it && it[0] !== 'r' && it[0] !== 'b'));
+  return cls;
+}
+
+/* ===== Explore room check: can the player reach everything? ===== */
+function nbrs(i) {
+  const x = i % XW, out = [];
+  if (i >= XW) out.push(i - XW);
+  if (i < XW * H - XW) out.push(i + XW);
+  if (x > 0) out.push(i - 1);
+  if (x < XW - 1) out.push(i + 1);
+  return out;
+}
+/* A Choice is ready when it has a question, at least 2 answers, and the right answer is filled in. */
+const choiceReady = v => !!v[2].trim() && v[3].filter(a => a[0].trim()).length >= 2 && !!v[3][v[4]][0].trim();
+function checkRoom(room, idx) {
+  const k = { m: room.m, door: false, doorOk: false, gifts: 0, giftsOk: 0, talk: 0, talkOk: 0, quiet: 0, beaten: false, ask: 0, askOk: 0, askBlank: 0 };
+  let seen = new Set([room.s]);
+  if (room.m === 'x') {
+    // Try every order of opening locked doors (at most 6, so this stays tiny) and keep the best way through.
+    const locks = Object.keys(room.c).filter(i => room.c[i][0] === 'l').map(Number);
+    const ones = m => { let c = 0; for (; m; m >>= 1) c += m & 1; return c; };
+    const reach = mask => {
+      const sn = new Set([room.s]), q = [room.s], adj = new Set(); let door = false, keys = 0;
+      while (q.length) for (const n of nbrs(q.shift())) {
+        if (sn.has(n)) continue;
+        const it = room.c[n];
+        if (it && it[0] === 'd') { door = true; continue; }
+        if (it && it[0] === 'l' && !(mask >> locks.indexOf(n) & 1)) { adj.add(locks.indexOf(n)); continue; }
+        if (it && (it[0] === 'b' || it[0] === 't' || it[0] === 'h' || it[0] === 'q')) continue;
+        sn.add(n); q.push(n);
+      }
+      sn.forEach(n => { const it = room.c[n]; if (it && it[0] === 'c' && it[2] === KEYG) keys++; });
+      return { sn, door, adj, keys, mask };
+    };
+    const gifts = Object.keys(room.c).filter(i => room.c[i][0] === 'g').map(Number);
+    const done = new Set(), todo = [0]; let best = null, most = 0;
+    while (todo.length) {
+      const mask = todo.pop(); if (done.has(mask)) continue; done.add(mask);
+      const r = reach(mask), score = (r.door ? 1e6 : 0) + gifts.filter(i => r.sn.has(i)).length * 1e3 + r.sn.size;
+      if (!best || score > best.score) { best = r; best.score = score; }
+      most = Math.max(most, ones(mask));
+      if (r.keys > ones(mask)) r.adj.forEach(b => todo.push(mask | 1 << b));
+    }
+    seen = best.sn; k.doorOk = best.door;
+    k.locks = locks.length; k.locksStuck = locks.length - most;
+    k.keys = Object.values(room.c).filter(v => v[0] === 'c' && v[2] === KEYG).length;
+  }
+  for (const [key, v] of Object.entries(room.c)) {
+    if (v[0] === 'd') k.door = true;
+    if (v[0] === 'g') { k.gifts++; if (seen.has(+key)) k.giftsOk++; }
+    if (v[0] === 't') { k.talk++; if (nbrs(+key).some(n => seen.has(n))) k.talkOk++; if (!v[2].trim()) k.quiet++; }
+    if (v[0] === 'q') { k.ask++; if (nbrs(+key).some(n => seen.has(n))) k.askOk++; if (!choiceReady(v)) k.askBlank++; }
+  }
+  if (room.m === 'k') k.door = true;
+  if (room.m === 'x') k.ok = k.door && k.doorOk && k.gifts === k.giftsOk && k.ask === k.askOk && !k.askBlank;
+  else { k.beaten = beaten[idx] === JSON.stringify(room); k.ok = k.door && k.beaten; }
+  return k;
+}
+
+/* =====================================================
+   EDITOR
+   ===================================================== */
+let card = newCard(), cur = 0, tool = 'b', sel = -1, drag = false, last = -1, modeArm = '';
+let beaten = {};
+try { beaten = JSON.parse(store.get(BKEY)) || {}; } catch (e) { beaten = {}; }
+const lab = { h: '', e: '' };
+const pick = { q: SETS.q[0], b: SETS.b[0], h: SETS.h[0], e: SETS.e[0], r: SETS.r[0], g: SETS.g[0], t: SETS.t[0], c: SETS.c[0], l: SETS.l[0], p: SETS.p[0], ci: KEYG };
+
+function save() {
+  store.set(KEY, JSON.stringify(card));
+  $('shareBox').hidden = true;
+}
+function pickButtons(box, list, current, onPick, swatch) {
+  box.textContent = '';
+  list.forEach((v, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const col = swatch ? v[1] : COLORS[v] || (ART[v] && ART[v][2] ? 'center/100% 100% url("' + ART[v][1] + '")' : '');
+    if (col) { b.className = 'sw'; b.style.background = col; b.title = swatch ? v[0] : list === SETS.r ? 'Secret wall' : ART[v] ? artName(v) : 'Color block'; b.setAttribute('aria-label', b.title); }
+    else { glyph(b, v); b.title = list === SETS.r && (v === '🧱' || v === '🌲') ? 'Secret wall' : artName(v); b.setAttribute('aria-label', b.title); }
+    if ((swatch ? i : v) === current) b.classList.add('on');
+    b.addEventListener('click', () => onPick(swatch ? i : v));
+    box.appendChild(b);
+  });
+}
+
+function renderEditor() {
+  const room = card.r[cur], cols = colsOf(room);
+  // tabs
+  const tabs = $('tabs'); tabs.textContent = '';
+  card.r.forEach((r, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = (i + 1) + ' · ' + ESSENTIALS[r.es][0]; b.title = MODES[r.m][0] + ' room';
+    if (i === cur) b.classList.add('on');
+    if (!checkRoom(r, i).ok) b.classList.add('warn');
+    b.addEventListener('click', () => { cur = i; sel = -1; modeArm = ''; renderEditor(); });
+    tabs.appendChild(b);
+  });
+  if (card.r.length < MAXR) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'add'; b.textContent = '+ Add room';
+    b.addEventListener('click', () => {
+      const prev = card.r[card.r.length - 1].m;
+      card.r.push(newRoom(prev === 'x' ? 'j' : prev === 'j' ? 'r' : prev === 'r' ? 'k' : 'x', room.th, card.r.length % ESSENTIALS.length));
+      cur = card.r.length - 1; sel = -1; modeArm = ''; save(); renderEditor();
+    });
+    tabs.appendChild(b);
+  }
+  if (card.r.length > 1) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'rem'; b.textContent = 'Remove last room';
+    let armed = false;
+    b.addEventListener('click', () => {
+      if (!armed) { armed = true; b.textContent = 'Click again to remove'; return; }
+      card.r.pop(); cur = Math.min(cur, card.r.length - 1); sel = -1; save(); renderEditor();
+    });
+    tabs.appendChild(b);
+  }
+  // game type
+  const mo = $('modes'); mo.textContent = '';
+  const ml = document.createElement('span'); ml.className = 'lbl'; ml.textContent = 'Game type'; mo.appendChild(ml);
+  Object.keys(MODES).forEach(m => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.textContent = modeArm === m ? 'Click again. This clears the room.' : MODES[m][0];
+    if (m === room.m) b.classList.add('on');
+    if (modeArm === m) b.classList.add('arm');
+    b.addEventListener('click', () => {
+      if (m === room.m) return;
+      const edited = JSON.stringify(room.c) !== JSON.stringify(newRoom(room.m).c);
+      if (edited && modeArm !== m) { modeArm = m; renderEditor(); return; }
+      card.r[cur] = newRoom(m, room.th, room.es); modeArm = ''; sel = -1; save(); renderEditor(); $('scroller').scrollLeft = 0;
+    });
+    mo.appendChild(b);
+  });
+  $('modeHelp').textContent = MODES[room.m][1];
+  const beat = $('beat'); beat.textContent = '';
+  const bb = document.createElement('b'); bb.textContent = 'Leadership idea: ';
+  beat.append(bb, LEADQ[room.m]);
+  $('fEss').value = String(room.es); $('essHelp').textContent = ESSENTIALS[room.es][1];
+  // rhythm settings (Rhythm rooms have no grid)
+  const rk = room.m === 'k';
+  document.querySelector('.gridwrap').hidden = rk; $('rbox').hidden = !rk;
+  ['tools', 'toolHelp', 'toolPicks'].forEach(id => { $(id).hidden = rk; }); $('rkHelp').hidden = !rk;
+  if (rk) {
+    $('rSong').value = room.sg;
+    const seg = (box, list, cur, onPick) => {
+      box.textContent = '';
+      list.forEach(([v, name, sub]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+        if (sub) { const s = document.createElement('small'); s.textContent = sub; b.appendChild(s); }
+        if (v === cur) b.classList.add('on');
+        b.addEventListener('click', () => { onPick(v); save(); renderEditor(); });
+        box.appendChild(b);
+      });
+    };
+    seg($('rLevel'), LEVELS.map((l, i) => [i, l[0], l[1]]), room.lv, v => { room.lv = v; });
+    seg($('rGoal'), GOALS.map(g => [g, g + '%', g === 50 ? 'easy to pass' : g === 70 ? 'normal' : 'for pros']), room.gl, v => { room.gl = v; });
+    seg($('rWords'), [[1, 'On', 'traits + trap words'], [0, 'Off', 'no words']], room.tw, v => { const had = picsOn(room); room.tw = v; if (!v) delete room.pc; else if (had) room.pc = 1; else room.pc = 0; });
+    seg($('rPics'), [[1, 'On', 'pictures + picture traps'], [0, 'Off', 'no pictures']], picsOn(room) ? 1 : 0, v => {
+      if (v) { if (room.tw) room.pc = 1; else delete room.pc; }
+      else if (room.tw) room.pc = 0; else { room.tw = 1; room.pc = 0; }
+    });
+    { const tps = room.tp || [];
+      pickButtons($('rPTraps'), PTRAP_KEYS, null, v => {
+        const nx = tps.includes(v) ? tps.filter(k => k !== v) : PTRAP_KEYS.filter(k => k === v || tps.includes(k));
+        if (nx.length) room.tp = nx; else delete room.tp;
+        save(); renderEditor();
+      });
+      [...$('rPTraps').children].forEach((b, i) => { const on = tps.includes(PTRAP_KEYS[i]); b.classList.toggle('on', on); b.title = PTRAPS[i][1]; b.setAttribute('aria-label', PTRAPS[i][1]); b.setAttribute('aria-pressed', String(on)); }); }
+    $('rLib').hidden = !room.tw;
+    const chips = (box, all, list, flip) => {
+      box.textContent = '';
+      all.forEach(wd => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = wd;
+        const on = list.includes(wd); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+        b.addEventListener('click', () => { flip(wd, on); save(); renderEditor(); });
+        box.appendChild(b);
+      });
+    };
+    const goods = room.gw.split(', '), bads = room.nw ? room.nw.split(', ') : [];
+    chips($('rGood'), ESSENTIALS.map(e => e[0]), goods, (wd, on) => { room.gw = cleanGood(on ? goods.filter(g => g !== wd).join(', ') : goods.concat(wd).join(', ')); });
+    chips($('rBad'), TRAP_LIB, bads, (wd, on) => { room.nw = cleanTraps(on ? bads.filter(g => g !== wd).join(', ') : bads.concat(wd).join(', ')); }); $('rNoteL').hidden = !picsOn(room);
+    if ($('rTraps') !== document.activeElement) $('rTraps').value = room.nw;
+    $('rWordsHelp').textContent = (room.tw && picsOn(room) ? 'Words and pictures fall together. ' : '') + 'Hit the good notes on the beat. If you hit a trap, you lose a point, so let traps fall past.';
+    pickButtons($('rNote'), SETS.g, room.nt, v => { room.nt = v; save(); renderEditor(); });
+  }
+  // grid
+  const g = $('egrid'); setGrid(g, cols); paintTheme(g, room.th);
+  g.style.width = cols === XW ? '100%' : '200%';
+  g.style.aspectRatio = cols + ' / ' + H;
+  $('scrollBtns').hidden = cols === XW;
+  [...g.children].forEach((c, i) => {
+    const cls = paintCell(c, room.c[i], i === room.s ? card.a : '', false);
+    // Editor only: a tiny badge shows what is hiding in each crate.
+    const it = room.c[i];
+    if (it && it[0] === 'c') c.dataset.in = it[2] === KEYG ? KEYG : '😈'; else delete c.dataset.in;
+    c.className = cls + (i === room.s ? ' start' : '') + (i === sel ? ' sel' : '');
+  });
+  fitGrid(g);
+  pickButtons($('themes'), THEMES, room.th, v => { room.th = v; save(); renderEditor(); }, true);
+  pickButtons($('avatars'), SETS.a, card.a, v => { card.a = v; save(); renderEditor(); });
+  pickButtons($('covers'), COVERS, card.cv || 0, v => { if (v) card.cv = v; else delete card.cv; save(); renderEditor(); }, true);
+  coverPreview();
+  // tools
+  const tb = $('tools'); tb.textContent = '';
+  if (room.m !== 'x' && XONLY.includes(tool)) { tool = 'b'; sel = -1; }
+  TOOLS.forEach(([id, label, help]) => {
+    const xo = room.m !== 'x' && XONLY.includes(id);
+    const b = document.createElement('button'); b.type = 'button';
+    if (xo) { b.disabled = true; b.classList.add('xo'); b.title = label + ': Explore rooms only'; }
+    const ic = document.createElement('span'), p = pick[id];
+    if (COLORS[p]) ic.style.background = COLORS[p];
+    else if (ART[p] && ART[p][2]) ic.style.background = 'center/100% 100% url("' + ART[p][1] + '")';
+    else glyph(ic, p || (id === 'd' ? '🚪' : id === 's' ? card.a : '✖'));
+    b.append(ic, label);
+    if (xo) { const sm = document.createElement('small'); sm.textContent = 'Explore rooms only'; b.appendChild(sm); }
+    if (id === tool) { b.classList.add('on'); $('toolHelp').textContent = help; }
+    b.addEventListener('click', () => { tool = id; if (!(sel >= 0 && room.c[sel] && room.c[sel][0] === id)) sel = -1; renderEditor(); });
+    tb.appendChild(b);
+  });
+  const tp = $('toolPicks');
+  if (pick[tool]) pickButtons(tp, SETS[tool], pick[tool], v => {
+    pick[tool] = v;
+    if ((tool === 't' || tool === 'c' || tool === 'q' || tool === 'h' || tool === 'e') && sel >= 0 && room.c[sel] && room.c[sel][0] === tool) { room.c[sel][1] = v; save(); }
+    renderEditor();
+  });
+  else tp.textContent = '';
+  const talker = sel >= 0 && room.c[sel] && room.c[sel][0] === 't' ? room.c[sel] : null;
+  $('talkBox').hidden = !talker;
+  if (talker) { glyph($('talkWho'), talker[1]); if ($('fTalk').value !== talker[2]) $('fTalk').value = talker[2]; }
+  const asker = sel >= 0 && room.c[sel] && room.c[sel][0] === 'q' ? room.c[sel] : null;
+  $('choiceBox').hidden = !asker;
+  if (asker) {
+    glyph($('chWho'), asker[1]);
+    if ($('chQ').value !== asker[2]) $('chQ').value = asker[2];
+    document.querySelectorAll('#choiceBox .chA').forEach(el => { const a = asker[3][+el.dataset.n][0]; if (el.value !== a) el.value = a; });
+    document.querySelectorAll('#choiceBox .chR').forEach(el => { const a = asker[3][+el.dataset.n][1]; if (el.value !== a) el.value = a; });
+    document.querySelectorAll('#choiceBox input[type=radio]').forEach(el => { el.checked = +el.value === asker[4]; el.closest('.chrow').classList.toggle('right', el.checked); });
+  }
+  $('lbBox').hidden = !(tool === 'h' || tool === 'e') || room.m === 'k';
+  if (tool === 'h' || tool === 'e') { const cur2 = sel >= 0 && room.c[sel] && room.c[sel][0] === tool ? room.c[sel][2] || '' : lab[tool]; if ($('fLb').value !== cur2) $('fLb').value = cur2; }
+  const crate = sel >= 0 && room.c[sel] && room.c[sel][0] === 'c' ? room.c[sel] : null;
+  $('crateBox').hidden = !crate;
+  if (crate) {
+    pickButtons($('crateIn'), [KEYG].concat(SETS.e), crate[2], v => { crate[2] = v; pick.ci = v; save(); renderEditor(); });
+    $('crateNote').textContent = crate[2] === KEYG ? 'A key! The player can use it on one locked door.' : 'Surprise! This enemy jumps out and chases the player.';
+  }
+  renderChecks();
+}
+
+function renderChecks() {
+  const ul = $('checks'); ul.textContent = '';
+  const add = (text, cls) => { const li = document.createElement('li'); li.textContent = text; if (cls) li.className = cls; ul.appendChild(li); };
+  const k = checkRoom(card.r[cur], cur), s = n => n > 1 ? 's' : '';
+  if (!k.door) add('This room needs a door.', 'bad');
+  else if (k.m === 'x') {
+    k.doorOk ? add('The player can reach the door.') : add('The player can’t reach the door. Clear a safe path.', 'bad');
+    if (k.gifts) k.giftsOk === k.gifts ? add('All ' + k.gifts + ' good habit' + s(k.gifts) + ' can be reached.') : add((k.gifts - k.giftsOk) + ' good habit' + (k.gifts - k.giftsOk > 1 ? 's are' : ' is') + ' blocked. The door would never unlock.', 'bad');
+    if (k.talk > k.talkOk) add('A character is walled off. Nobody can talk to them.', 'todo');
+    if (k.ask > k.askOk) add('A Choice character is walled off. The door would never unlock.', 'bad');
+    if (k.askBlank) add(k.askBlank + ' Choice character' + s(k.askBlank) + ' need' + (k.askBlank > 1 ? '' : 's') + ' a question, 2 answers, and the right answer picked.', 'bad');
+    if (k.locksStuck) add(k.locksStuck + ' locked door' + (k.locksStuck > 1 ? 's' : '') + ' can never be opened. Hide another key in a crate the player can reach.', 'todo');
+    else if (k.keys && !k.locks) add('You hid a key, but there is no locked door yet.', 'todo');
+  }
+  else if (k.beaten) add('You beat this room. It’s ready to share.');
+  else add('Maker’s rule: beat this room yourself in Test play before you can share it.', 'bad');
+  if (k.m !== 'k' && !k.talk && !k.ask) add('Add a character or sign that names this room’s essential (' + ESSENTIALS[card.r[cur].es][0] + ') and explains it.', 'todo');
+  if (k.quiet) add(k.quiet + ' character' + (k.quiet > 1 ? 's have' : ' has') + ' nothing to say yet. Click them with the Character tool.', 'todo');
+  if (!card.t.trim()) add('Give your card a title.', 'todo');
+  if (!card.f.trim()) add('Add your first name so they know who it’s from.', 'todo');
+  if (!card.e.trim()) add('Write your ending message.', 'todo');
+  const bad = card.r.map((r, i) => checkRoom(r, i).ok ? 0 : i + 1).filter(Boolean);
+  $('linkBtn').disabled = bad.length > 0;
+  $('linkBtn').textContent = bad.length ? 'Finish room ' + bad.join(', ') + ' to share' : 'Get my quest link';
+}
+
+function paint(i, first) {
+  const room = card.r[cur], it = room.c[i];
+  last = i;
+  if (tool === 'x') { if (!it) return; delete room.c[i]; if (sel === i) sel = -1; }
+  else if (tool === 's') { if (!first || i === room.s) return; delete room.c[i]; room.s = i; if (sel === i) sel = -1; }
+  else if (i === room.s) return;
+  else if (tool === 'd') {
+    if (!first) return;
+    for (const k of Object.keys(room.c)) if (room.c[k][0] === 'd') delete room.c[k];
+    room.c[i] = ['d']; if (sel === i) sel = -1;
+  }
+  else if (tool === 'c') {
+    if (!first) return;
+    if (it && it[0] === 'c') { sel = i; pick.c = it[1]; renderEditor(); return; }
+    room.c[i] = ['c', pick.c, pick.ci]; sel = i; save(); renderEditor(); return;
+  }
+  else if (tool === 'l' && !(it && it[0] === 'l') && Object.values(room.c).filter(v => v[0] === 'l').length >= MAXLOCK) return;
+  else if (tool === 'p' && !(it && it[0] === 'p') && Object.values(room.c).filter(v => v[0] === 'p').length >= MAXPET) return;
+  else if (tool === 'q') {
+    if (!first) return;
+    if (it && it[0] === 'q') { sel = i; pick.q = it[1]; renderEditor(); $('chQ').focus(); return; }
+    room.c[i] = ['q', pick.q, '', [['', ''], ['', ''], ['', '']], 0]; sel = i; save(); renderEditor(); $('chQ').focus(); return;
+  }
+  else if (tool === 'h' || tool === 'e') {
+    if (first && it && it[0] === tool) { sel = i; pick[tool] = it[1]; lab[tool] = it[2] || ''; renderEditor(); return; }
+    const nl = lab[tool].trim();
+    if (it && it[0] === tool && it[1] === pick[tool] && (it[2] || '') === nl) return;
+    room.c[i] = nl ? [tool, pick[tool], nl] : [tool, pick[tool]]; sel = -1;
+  }
+  else if (tool === 't') {
+    if (!first) return;
+    if (it && it[0] === 't') { sel = i; pick.t = it[1]; renderEditor(); $('fTalk').focus(); return; }
+    room.c[i] = ['t', pick.t, '']; sel = i; save(); renderEditor(); $('fTalk').focus(); return;
+  }
+  else { if (it && it[0] === tool && it[1] === pick[tool]) return; room.c[i] = [tool, pick[tool]]; if (sel === i) sel = -1; }
+  save(); renderEditor();
+}
+
+function initEditor() {
+  const g = $('egrid'); watchGrid(g);
+  g.addEventListener('pointerdown', e => {
+    const c = e.target.closest('.cell'); if (!c) return;
+    e.preventDefault(); drag = true; last = -1; paint(+c.dataset.i, true);
+  });
+  g.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest ? el.closest('#egrid .cell') : null;
+    if (c && +c.dataset.i !== last) paint(+c.dataset.i, false);
+  });
+  window.addEventListener('pointerup', () => { drag = false; });
+  window.addEventListener('pointercancel', () => { drag = false; });
+  $('scrL').addEventListener('click', () => { $('scroller').scrollLeft -= $('scroller').clientWidth / 2; });
+  $('scrR').addEventListener('click', () => { $('scroller').scrollLeft += $('scroller').clientWidth / 2; });
+  const bind = (id, k, n) => $(id).addEventListener('input', e => { card[k] = str(e.target.value, n); save(); renderChecks(); coverPreview(); });
+  bind('fTitle', 't', 40); bind('fFrom', 'f', 24); bind('fEnd', 'e', 200);
+  const ms = $('fMusic');
+  [['', 'Mix (all songs)']].concat(TRACKS.map((t, i) => [t, TRACK_NAMES[i]]), [['none', 'No music']]).forEach(([v, n]) => {
+    const o = document.createElement('option'); o.value = v; o.textContent = n; ms.appendChild(o);
+  });
+  ms.addEventListener('change', () => { card.mu = ms.value; save(); stopPreview(); $('musPrev').hidden = card.mu === 'none'; });
+  $('musPrev').addEventListener('click', () => {
+    if (prev && !prev.paused) return stopPreview();
+    const t = card.mu === 'none' ? '' : card.mu || TRACKS[0];
+    if (!t) return;
+    prev = prev || new Audio(); prev.volume = 0.45; prev.src = trackUrl(t);
+    const pl = prev.play(); if (pl && pl.catch) pl.catch(() => stopPreview());
+    $('musPrev').textContent = '■ Stop';
+  });
+  const rs = $('rSong');
+  TRACKS.forEach((t, i) => { const o = document.createElement('option'); o.value = t; o.textContent = TRACK_NAMES[i]; rs.appendChild(o); });
+  rs.addEventListener('change', () => { const r = card.r[cur]; if (r.m !== 'k') return; r.sg = rs.value; stopPreview(); save(); renderEditor(); });
+  $('rPrev').addEventListener('click', () => {
+    if (prev && !prev.paused) return stopPreview();
+    prev = prev || new Audio(); prev.volume = 0.45; prev.src = trackUrl(card.r[cur].sg);
+    const pl = prev.play(); if (pl && pl.catch) pl.catch(() => stopPreview());
+    $('rPrev').textContent = '■ Stop';
+  });
+  ESSENTIALS.forEach(([n], i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = (i + 1) + '. ' + n; $('fEss').appendChild(o); });
+  $('rTraps').addEventListener('input', e => { const r = card.r[cur]; if (r.m !== 'k') return; r.nw = cleanTraps(e.target.value); save(); });
+  $('rTraps').addEventListener('change', e => { e.target.value = card.r[cur].nw; renderEditor(); });
+  $('fEss').addEventListener('change', e => { card.r[cur].es = +e.target.value; save(); renderEditor(); });
+  const curQ = () => { const it = card.r[cur].c[sel]; return it && it[0] === 'q' ? it : null; };
+  $('chQ').addEventListener('input', e => { const it = curQ(); if (it) { it[2] = str(e.target.value, 140); save(); renderChecks(); } });
+  document.querySelectorAll('#choiceBox .chA').forEach(el => el.addEventListener('input', () => { const it = curQ(); if (it) { it[3][+el.dataset.n][0] = str(el.value, 60); save(); renderChecks(); } }));
+  document.querySelectorAll('#choiceBox .chR').forEach(el => el.addEventListener('input', () => { const it = curQ(); if (it) { it[3][+el.dataset.n][1] = str(el.value, 120); save(); renderChecks(); } }));
+  document.querySelectorAll('#choiceBox input[type=radio]').forEach(el => el.addEventListener('change', () => { const it = curQ(); if (it) { it[4] = +el.value; save(); renderEditor(); } }));
+  $('fLb').addEventListener('input', e => {
+    const v = str(e.target.value, 14); lab[tool] = v;
+    const it = card.r[cur].c[sel];
+    if (it && it[0] === tool && (tool === 'h' || tool === 'e')) { if (v.trim()) it[2] = v.trim(); else it.length = 2; save(); renderEditor(); }
+  });
+  $('fTalk').addEventListener('input', e => {
+    const it = card.r[cur].c[sel];
+    if (it && it[0] === 't') { it[2] = str(e.target.value, 140); save(); renderChecks(); }
+  });
+  let armed = false;
+  $('resetBtn').addEventListener('click', e => {
+    if (!armed) { armed = true; e.target.textContent = 'Click again to erase everything'; e.target.classList.add('arm'); return; }
+    armed = false; e.target.textContent = 'Start over'; e.target.classList.remove('arm');
+    card = newCard(); cur = 0; sel = -1; save(); fillFields(); renderEditor();
+  });
+  $('testBtn').addEventListener('click', () => { stopPreview(); startPlay(sanitize(JSON.parse(JSON.stringify(card))), true, cur); startMusic(); });
+  $('linkBtn').addEventListener('click', async () => {
+    const code = await encode(card), url = baseUrl() + '#c=' + code;
+    $('linkOut').value = url; $('openLink').href = url; $('shareBox').hidden = false; $('copyBtn').textContent = 'Copy link';
+    $('shortBtn').hidden = !CONFIG.SHORTENER; $('shortBtn').disabled = false; $('shortRow').hidden = true; $('shortNote').hidden = true;
+    const turnIn = CONFIG.PORTAL_URL ? CONFIG.PORTAL_URL + (CONFIG.PORTAL_URL.includes('?') ? '&' : '?') + 'kind=lq&card=' + code : CONFIG.FORM_URL;
+    $('formRow').hidden = !turnIn; if (turnIn) $('formLink').href = turnIn;
+    $('linkOut').focus(); $('linkOut').select();
+  });
+  $('copyBtn').addEventListener('click', async () => {
+    const t = $('linkOut'); let ok = false;
+    try { await navigator.clipboard.writeText(t.value); ok = true; }
+    catch (e) { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch (e2) {} }
+    $('copyBtn').textContent = ok ? 'Copied!' : 'Press Ctrl+C to copy';
+  });
+  $('linkOut').addEventListener('focus', e => e.target.select());
+  $('shortOut').addEventListener('focus', e => e.target.select());
+  $('shortBtn').addEventListener('click', async () => {
+    const b = $('shortBtn'), note = $('shortNote'); b.disabled = true; b.textContent = 'Making it…';
+    try {
+      const u = await shorten($('linkOut').value);
+      $('shortOut').value = u; $('shortRow').hidden = false; b.hidden = true;
+      note.textContent = 'Share this short link. It opens the same quest.'; note.hidden = false;
+      $('shortOut').focus();
+    } catch (e) {
+      note.textContent = e && e.message === 'long' ? 'Your quest is too big for a short link. Share the long link instead.' : 'Couldn’t make a short link right now. Share the long link instead.';
+      note.hidden = false; b.textContent = '✂️ Make a short link'; b.disabled = false;
+    }
+  });
+  $('shortCopy').addEventListener('click', async () => {
+    const t = $('shortOut'); let ok = false;
+    try { await navigator.clipboard.writeText(t.value); ok = true; }
+    catch (e) { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch (e2) {} }
+    $('shortCopy').textContent = ok ? 'Copied!' : 'Ctrl+C';
+  });
+  if (CONFIG.HUB_URL) $('hubLink').href = CONFIG.HUB_URL; else $('hubLink').hidden = true;
+}
+let prev = null;
+function stopPreview() { if (prev) prev.pause(); $('musPrev').textContent = '▶ Listen'; $('rPrev').textContent = '▶ Listen'; }
+function fillFields() { $('fTitle').value = card.t; $('fFrom').value = card.f; $('fEnd').value = card.e; $('fMusic').value = card.mu || ''; $('musPrev').hidden = card.mu === 'none'; }
+function showEditor() {
+  stopLoop(); stopMusic();
+  $('player').hidden = true; $('editor').hidden = false; $('top').hidden = false;
+  document.title = 'Heron Quests · Leadership Quest Maker';
+  fillFields(); renderEditor();
+}
+
+/* =====================================================
+   PLAYER
+   ===================================================== */
+const P = { solved: new Set(), asking: null, keys: 0, face: 1, card: null, preview: false, room: 0, mode: 'x', cols: XW, pos: 0, items: {}, got: 0, roomGot: 0, total: 0, on: false, talking: false };
+const S = { x: 0, y: 0, vy: 0, ground: false, coyote: 0, buf: 0, l: 0, r: 0, j: 0, jPrev: 0, raf: 0, t: 0, run: false, hold: false, dirty: false, bub: 0 };
+const GRAV = 42, JUMP = 14, RUN = 5.5, RUSH = 5.2, PW = 0.6, PH = 0.8;
+let muted = store.get('heroncards.mute') === '1', actx = null, cells = [];
+
+function beep(freqs, len) {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    freqs.forEach((f, i) => {
+      const o = actx.createOscillator(), gn = actx.createGain(), t = actx.currentTime + i * len;
+      o.type = 'square'; o.frequency.value = f;
+      gn.gain.setValueAtTime(0.05, t); gn.gain.exponentialRampToValueAtTime(0.001, t + len);
+      o.connect(gn).connect(actx.destination); o.start(t); o.stop(t + len);
+    });
+  } catch (e) {}
+}
+
+/* ----- Background music: 8-bit public-domain carols, made in the browser (no files) ----- */
+const SONGS = [
+  // Jingle Bells (chorus)
+  [150, [76,1,76,1,76,2, 76,1,76,1,76,2, 76,1,79,1,72,1.5,74,.5, 76,4, 77,1,77,1,77,1.5,77,.5, 77,1,76,1,76,1,76,.5,76,.5,
+         76,1,74,1,74,1,76,1, 74,2,79,2, 76,1,76,1,76,2, 76,1,76,1,76,2, 76,1,79,1,72,1.5,74,.5, 76,4,
+         77,1,77,1,77,1.5,77,.5, 77,1,76,1,76,1,76,.5,76,.5, 79,1,79,1,77,1,74,1, 72,4]],
+  // Deck the Halls
+  [140, [79,1.5,77,.5,76,1,74,1, 72,1,74,1,76,1,72,1, 74,.5,76,.5,77,.5,74,.5,76,1.5,74,.5, 72,1,71,1,72,2,
+         79,1.5,77,.5,76,1,74,1, 72,1,74,1,76,1,72,1, 74,.5,76,.5,77,.5,74,.5,76,1.5,74,.5, 72,1,71,1,72,2,
+         74,1.5,76,.5,77,1,74,1, 76,1.5,77,.5,79,1,74,1, 76,.5,78,.5,79,1,81,.5,83,.5,84,1, 83,1,81,1,79,2,
+         79,1.5,77,.5,76,1,74,1, 72,1,74,1,76,1,72,1, 81,.5,81,.5,81,.5,81,.5,79,1.5,77,.5, 76,1,74,1,72,2]],
+  // We Wish You a Merry Christmas
+  [170, [74,1, 79,1,79,.5,81,.5,79,.5,78,.5, 76,1,76,1,76,1, 81,1,81,.5,83,.5,81,.5,79,.5, 78,1,74,1,74,1,
+         83,1,83,.5,84,.5,83,.5,81,.5, 79,1,76,1,74,.5,74,.5, 76,1,81,1,78,1, 79,3]]
+];
+let musicOn = store.get('heroncards.music') !== '0', mus = { on: false, song: 0, i: 0, t: 0, timer: 0 };
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+function tone(f, t, len, type, vol) {
+  const o = actx.createOscillator(), gn = actx.createGain();
+  o.type = type; o.frequency.value = f;
+  gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0005, t + len * 0.95);
+  o.connect(gn).connect(actx.destination); o.start(t); o.stop(t + len);
+}
+function musicTick() {
+  if (!mus.on) return;
+  const ahead = actx.currentTime + 0.3;
+  while (mus.t < ahead) {
+    const [bpm, n] = SONGS[mus.song], beat = 60 / bpm;
+    if (mus.i >= n.length) { mus.i = 0; mus.song = (mus.song + 1) % SONGS.length; mus.t += beat * 2; continue; }
+    const m = n[mus.i], len = n[mus.i + 1] * beat;
+    tone(hz(m), mus.t, len * 0.9, 'square', 0.03);
+    tone(hz(m - 24), mus.t, len * 0.9, 'triangle', 0.05);
+    mus.t += len; mus.i += 2;
+  }
+  mus.timer = setTimeout(musicTick, 100);
+}
+/* Herons Holiday Music: the class's own tracks from the Loregend escape challenge (music/ folder).
+   If the files can't load (offline copy, school filter), the 8-bit carols above play instead. */
+const trackUrl = n => new URL('music/' + n + '.mp3', location.href.split('#')[0]).href;
+let song = null, songAt = 0, songList = null, chip = false;
+const cardTracks = () => { const m = P.card && P.card.mu; return m === 'none' ? [] : TRACKS.includes(m) ? [m] : TRACKS; };
+function startMusic() {
+  if (mus.on || muted || !musicOn || P.mode === 'k') return;
+  const list = cardTracks();
+  if (!list.length) return;
+  if (chip || location.protocol === 'file:') return startChip();
+  mus.on = true;
+  if (!song) {
+    song = new Audio(); song.preload = 'auto'; song.volume = 0.45;
+    song.addEventListener('ended', () => {
+      if (songList.length === 1) { song.currentTime = 0; } else { songAt = (songAt + 1) % songList.length; song.src = trackUrl(songList[songAt]); }
+      if (mus.on) song.play().catch(() => {});
+    });
+    song.addEventListener('error', () => { chip = true; if (mus.on) { mus.on = false; startChip(); } });
+  }
+  if (songList !== list && String(songList) !== String(list)) { songList = list; songAt = 0; song.src = trackUrl(list[0]); }
+  const pl = song.play(); if (pl && pl.catch) pl.catch(() => {});
+}
+function fanfare() {
+  if (muted || !musicOn || chip || location.protocol === 'file:') return false;
+  try { const f = new Audio(trackUrl('fanfare')); f.volume = 0.55; const pl = f.play(); if (pl && pl.catch) pl.catch(() => {}); return true; } catch (e) { return false; }
+}
+function startChip() {
+  if (mus.on || muted || !musicOn || P.mode === 'k') return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.resume) actx.resume();
+    mus.on = true; mus.t = actx.currentTime + 0.1; musicTick();
+  } catch (e) { mus.on = false; }
+}
+function stopMusic() { mus.on = false; clearTimeout(mus.timer); if (song) song.pause(); }
+function musicLabel() { const b = $('musicBtn'); b.textContent = musicOn && !muted ? '🎵' : '🎵̸'; b.classList.toggle('off', !musicOn || muted); b.setAttribute('aria-pressed', String(musicOn && !muted)); }
+
+function snow(el) {
+  el.querySelectorAll('.flake').forEach(f => f.remove());
+  for (let i = 0; i < 26; i++) {
+    const f = document.createElement('span'); f.className = 'flake'; f.textContent = '✦';
+    f.style.left = (Math.random() * 100) + '%'; f.style.fontSize = (10 + Math.random() * 14) + 'px';
+    f.style.animationDuration = (5 + Math.random() * 7) + 's'; f.style.animationDelay = (-Math.random() * 10) + 's';
+    el.appendChild(f);
+  }
+}
+const giftsLeft = () => Object.values(P.items).filter(v => v[0] === 'g').length;
+const choicesLeft = () => Object.entries(P.items).filter(([k, v]) => v[0] === 'q' && !P.solved.has(+k)).length;
+const doorLocked = () => P.mode !== 'r' && (giftsLeft() > 0 || choicesLeft() > 0);
+const say = t => { $('pmsg').textContent = t; };
+const plural = n => n > 1 ? 's' : '';
+
+function startPlay(c, preview, from) {
+  stopMusic(); stopRhythm();
+  P.card = c; P.preview = preview; P.on = !!preview; P.talking = false; P.got = 0; P.rushTotal = 0; P.rhyTotal = 0; P.newBest = false;
+  $('tRhythm').hidden = !c.r.some(r => r.m === 'k');
+  P.total = c.r.reduce((n, r) => n + Object.values(r.c).filter(v => v[0] === 'g').length, 0);
+  $('editor').hidden = true; $('top').hidden = true; $('banner').hidden = true; $('player').hidden = false;
+  $('brokenScreen').hidden = true; $('endScreen').hidden = true; $('dialog').hidden = true; $('bubble').hidden = true;
+  $('backBtn').hidden = !preview; $('pfoot').hidden = preview; $('muteBtn').textContent = muted ? '🔇' : '🔊'; musicLabel();
+  const title = c.t.trim() || 'A Leadership Quest';
+  document.title = preview ? 'Test play · Heron Quests' : title;
+  $('ptitle').textContent = preview ? 'Test play' : title;
+  paintCover([$('titleScreen'), $('endScreen')], c.cv || 0);
+  glyph($('tHero'), c.a); $('tTitle').textContent = title;
+  $('tFrom').textContent = c.f.trim() ? 'A leadership quest from ' + c.f.trim() : 'A leadership quest';
+  $('titleScreen').hidden = !!preview;
+  if (!preview) snow($('titleScreen'));
+  enterRoom(preview ? (from || 0) : 0, true);
+  if (!preview) $('goBtn').focus();
+}
+function enterRoom(i, instant) {
+  const v = $('pview'), go = () => {
+    const room = P.card.r[i];
+    P.room = i; P.mode = room.m; P.cols = colsOf(room); P.roomGot = 0;
+    const g = $('pgrid'); setGrid(g, P.cols); cells = [...g.children];
+    $('pworld').style.width = (P.cols * 10) + '%'; $('pworld').style.transform = '';
+    paintTheme(v, room.th);
+    $('dpad').hidden = P.mode !== 'x'; $('pad2').hidden = P.mode !== 'j'; $('pme').hidden = P.mode === 'x' || P.mode === 'k';
+    $('rcan').hidden = P.mode !== 'k'; $('pworld').hidden = P.mode === 'k';
+    if (P.mode === 'k') stopMusic(); else { stopRhythm(); if (P.on) startMusic(); }
+    glyph($('pme'), P.card.a, true);
+    P.solved = new Set(); closeAsk();
+    resetRoom(); if (P.on) showEss(); v.classList.remove('fade'); S.hold = false;
+    const left = giftsLeft();
+    const asks = choicesLeft();
+    say(P.mode === 'x' ? (asks ? 'Someone here needs your help. ' : '') + (left ? 'Collect ' + left + ' good habit' + plural(left) + ' to unlock the door.' : asks ? 'Talk to them to unlock the door.' : 'Head for the door.')
+      : P.mode === 'j' ? 'Arrow keys to run. Space to jump.' + (left ? ' Grab every good habit.' : '')
+      : P.mode === 'k' ? (R.good < R.notes.length ? 'Hit the good notes when they reach the line (D F J K or tap). Let traps fall past: hitting one is −1. Hit ' + R.need + ' to open the door.' : 'Hit D F J K (or tap a lane) when a note reaches the line. Hit ' + R.need + ' of ' + R.notes.length + ' notes to open the door.')
+      : 'You can’t stop! Press Space or tap to jump.');
+    startLoop();
+  };
+  S.hold = true;
+  if (instant) return go();
+  v.classList.add('fade'); setTimeout(go, 190);
+}
+function resetRoom() {
+  const room = P.card.r[P.room];
+  P.got -= P.roomGot; P.roomGot = 0; P.items = Object.assign({}, room.c); P.pos = room.s; P.keys = 0;
+  makeFoes();
+  S.x = room.s % P.cols + (1 - PW) / 2; S.y = Math.floor(room.s / P.cols) + 1 - PH - 0.001;
+  S.vy = 0; S.ground = false; S.coyote = 0; S.buf = 0; S.dirty = true; P.face = 1; S.rot = 0; S.trail = 0;
+  $('pworld').querySelectorAll('.dust').forEach(d => d.remove());
+  P.startX = S.x; S.far = S.x; P.best = bestOf();
+  if (P.mode === 'k') rhythmReset();
+  showScore();
+  $('bubble').hidden = true; S.bub = 0;
+  draw(); place();
+}
+function draw() {
+  const locked = doorLocked();
+  fitGrid($('pgrid'));
+  cells.forEach((c, i) => {
+    const me = P.mode === 'x' && i === P.pos;
+    c.className = paintCell(c, P.items[i], me ? P.card.a : '', locked) + (me ? ' me' : '');
+  });
+  $('pgifts').textContent = '⭐ ' + P.got + '/' + P.total; $('pgifts').hidden = !P.total;
+  $('pkeys').textContent = KEYG + ' ' + P.keys; $('pkeys').hidden = !P.keys;
+  $('proom').textContent = 'Room ' + (P.room + 1) + '/' + P.card.r.length + ' · ' + ESSENTIALS[P.card.r[P.room].es][0];
+}
+function talk(who, text) {
+  P.talking = true; glyph($('dwho'), who); $('dtext').textContent = text; $('dialog').hidden = false; beep([330], 0.07);
+}
+function closeTalk() { P.talking = false; $('dialog').hidden = true; }
+/* ----- Choice characters: a question with 2 or 3 answers. The servant-leader answer unlocks the door. ----- */
+function ask(n, it) {
+  if (P.solved.has(n)) return talk(it[1], it[3][it[4]][1].trim() || 'Thanks for helping!');
+  P.talking = true; P.asking = { n, it };
+  glyph($('cwho'), it[1]); $('cq').textContent = it[2].trim() || 'What would you do?';
+  const box = $('cans'); box.textContent = ''; let num = 0; P.askMap = [];
+  it[3].forEach((a, j) => {
+    if (!a[0].trim()) return;
+    num++; P.askMap.push(j);
+    const b = document.createElement('button'); b.type = 'button';
+    const nb = document.createElement('b'); nb.textContent = num;
+    b.append(nb, a[0]); b.addEventListener('click', e => { e.stopPropagation(); answer(j); });
+    box.appendChild(b);
+  });
+  $('dialog').hidden = true; $('essBan').hidden = true; $('choice').hidden = false; beep([392, 523], 0.07);
+  const f = box.querySelector('button'); if (f) f.focus({ preventScroll: true });
+}
+function closeAsk() { P.asking = null; $('choice').hidden = true; }
+function answer(j) {
+  const a = P.asking; if (!a) return;
+  closeAsk();
+  const reply = a.it[3][j][1].trim();
+  if (j === a.it[4]) {
+    P.solved.add(a.n); beep([523, 659, 784], 0.09);
+    talk(a.it[1], reply || 'Yes! That is what a servant leader would do.');
+    const left = giftsLeft(), asks = choicesLeft();
+    say(asks ? asks + (asks > 1 ? ' more people need' : ' more person needs') + ' your help.' : left ? 'Great choice! Collect ' + left + ' more good habit' + plural(left) + '.' : 'Great choice! The door is unlocked!');
+    draw();
+  } else {
+    beep([300, 200], 0.1); fx('ouch');
+    talk(a.it[1], reply || 'Hmm. Who does that really help? Think about it and try again.');
+    say('Not quite. Talk to them again and pick another answer.');
+  }
+}
+function showEss() {
+  const b = $('essBan'), e = ESSENTIALS[P.card.r[P.room].es];
+  b.textContent = '';
+  const s = document.createElement('small'); s.textContent = 'Room ' + (P.room + 1) + ' · Leadership essential';
+  const n = document.createElement('b'); n.textContent = e[0];
+  const d = document.createElement('span'); d.textContent = e[1];
+  b.append(s, n, d); b.hidden = true; void b.offsetWidth; b.hidden = false;
+  clearTimeout(showEss.t); showEss.t = setTimeout(() => { b.hidden = true; }, 3100);
+}
+function fx(cls, dx, dy) {
+  const v = $('pview'); v.style.setProperty('--bx', (dx || 0) * 5 + 'px'); v.style.setProperty('--by', (dy || 0) * 5 + 'px');
+  v.classList.remove('bump', 'ouch'); void v.offsetWidth; v.classList.add(cls);
+}
+/* ----- Rush score: tiles run + 10 per gift. Best score is kept on this device only (localStorage). ----- */
+const BEST = 'heronquests.best.v1';
+const roomKey = () => { const t = JSON.stringify(P.card.r[P.room]); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return 'r' + h; };
+const rushScore = () => Math.max(0, Math.floor(S.far - P.startX)) + 10 * P.roomGot;
+function bestOf() { try { return JSON.parse(store.get(BEST) || '{}')[roomKey()] || 0; } catch (e) { return 0; } }
+function saveBest(n) {
+  let all = {}; try { all = JSON.parse(store.get(BEST) || '{}') || {}; } catch (e) {}
+  const k = roomKey(), was = all[k] || 0;
+  if (n > was) { all[k] = n; store.set(BEST, JSON.stringify(all)); return true; }
+  return false;
+}
+function showScore() {
+  const el = $('pscore'); el.hidden = P.mode !== 'r' && P.mode !== 'k';
+  if (P.mode === 'r') el.textContent = '🏃 ' + rushScore() + ' · Best ' + Math.max(P.best, rushScore());
+  if (P.mode === 'k') el.textContent = '🎵 ' + R.score + ' · Best ' + Math.max(P.best, R.score);
+}
+function die(why) {
+  beep([220, 147], 0.1); fx('ouch');
+  const got = why ? why + ' got you! ' : 'Oops! ';
+  if (P.mode === 'r') {
+    const n = rushScore(), nb = saveBest(n); P.best = Math.max(P.best, n);
+    resetRoom(); say(got + (nb && n ? 'New best: ' + n + '! Try again.' : 'You scored ' + n + '. Best: ' + P.best + '. Try again.'));
+  } else { resetRoom(); say(got + 'Back to the start. Try again.'); }
+}
+function collect(i) {
+  delete P.items[i]; P.got++; P.roomGot++; beep([660, 880], 0.07);
+  const left = giftsLeft();
+  if (P.mode !== 'r') { const asks = choicesLeft(); say(left ? left + ' more to find.' : asks ? 'All good habits found! Now help the person with a question.' : 'The door is unlocked!'); if (!left && !asks) beep([523, 659, 784], 0.09); }
+}
+function roomDone() {
+  S.dirty = true;
+  if (P.mode === 'r') { const n = rushScore() + 50; P.rushTotal += n; if (saveBest(n)) P.newBest = true; }
+  if (P.mode === 'k') { P.rhyTotal += R.score; if (saveBest(R.score)) P.newBest = true; stopRhythm(); }
+  if (P.preview) markBeaten(P.room);
+  beep([440, 660], 0.08);
+  if (P.room < P.card.r.length - 1) enterRoom(P.room + 1); else finish();
+}
+function markBeaten(i) {
+  if (card.r[i]) { beaten[i] = JSON.stringify(card.r[i]); store.set(BKEY, JSON.stringify(beaten)); }
+}
+function finish() {
+  P.on = false; stopLoop(); say('');
+  glyph($('eHero'), P.card.a);
+  $('eText').textContent = P.card.e.trim() || 'Lead by serving others.';
+  $('eFrom').textContent = P.card.f.trim() ? 'From ' + P.card.f.trim() : '';
+  $('eGifts').textContent = 'Essentials: ' + [...new Set(P.card.r.map(r => ESSENTIALS[r.es][0]))].join(', ') + '. ' + (P.total ? 'You collected ' + P.got + ' of ' + P.total + ' good habit' + plural(P.total) + '. ' : '') + (P.rushTotal ? 'Rush score: ' + P.rushTotal + '. ' : '') + (P.rhyTotal ? 'Rhythm score: ' + P.rhyTotal + '. ' : '') + (P.newBest && (P.rushTotal || P.rhyTotal) ? 'New best!' : '');
+  $('bubble').hidden = true;
+  $('endScreen').hidden = false; snow($('endScreen')); stopMusic(); if (!fanfare()) beep([523, 659, 784, 1047], 0.12);
+  $('againBtn').focus();
+}
+
+/* ----- Explore rooms: one step at a time ----- */
+function move(dx, dy) {
+  if (!P.on || S.hold || P.mode !== 'x') return;
+  if (P.asking) return;
+  if (P.talking) return closeTalk();
+  if (dx && P.face !== dx) { P.face = dx; draw(); }
+  const x = P.pos % XW + dx, y = Math.floor(P.pos / XW) + dy;
+  if (x < 0 || x >= XW || y < 0 || y >= H) return fx('bump', dx, dy);
+  const n = y * XW + x, it = P.items[n];
+  const hitFoe = foes.find(f => f.tx === x && f.ty === y);
+  if (hitFoe) return die(hitFoe.lb);
+  if (!it || it[0] === 'r') P.pos = n;
+  else if (it[0] === 'b') return fx('bump', dx, dy);
+  else if (it[0] === 't') return talk(it[1], it[2].trim() || '...');
+  else if (it[0] === 'h') return die(it[2]);
+  else if (it[0] === 'q') return ask(n, it);
+  else if (it[0] === 'g') { P.pos = n; collect(n); }
+  else if (it[0] === 'c') {
+    // Mystery crate: bump it open. A key, or a surprise enemy.
+    delete P.items[n]; fx('bump', dx, dy);
+    if (it[2] === KEYG) { P.keys++; beep([660, 990], 0.08); say('You found a key! ' + KEYG + ' Find a locked door.'); }
+    else { spawnFoe(n, it[2]); beep([300, 180], 0.12); say('Surprise! Run!'); }
+  }
+  else if (it[0] === 'l') {
+    if (!P.keys) return talk('🔒', 'Locked tight. Find a key first. Maybe one is hiding in a crate?');
+    P.keys--; delete P.items[n]; beep([523, 784], 0.08); say('Unlocked!' + (P.keys ? ' Keys left: ' + P.keys + '.' : ''));
+  }
+  else if (it[0] === 'd') {
+    const left = giftsLeft();
+    if (left) return talk('🔒', 'Locked. Collect ' + left + ' more good habit' + plural(left) + ' first.');
+    if (choicesLeft()) return talk('🔒', 'Locked. Someone here still needs your help. Talk to the character with the ? first.');
+    return roomDone();
+  }
+  draw();
+}
+
+
+/* ----- Chasers: enemies that move toward the player ----- */
+const FOE_WAIT = 1, FOE_STEP = 0.55, FOE_FLY = 3, FOE_FLY_RUSH = 2.2; // Jump chasers: 3 tiles a second (player runs 5.5)
+let foes = [];
+function makeFoes() {
+  const w = $('pworld');
+  w.querySelectorAll('.foe').forEach(f => f.remove());
+  foes = []; pets = [];
+  for (const [k, v] of Object.entries(P.items)) {
+    if (v[0] === 'p') {
+      delete P.items[k];
+      const i = +k, x = i % P.cols, y = Math.floor(i / P.cols);
+      const el = document.createElement('div'); el.className = 'foe pal'; glyph(el, v[1], true); w.appendChild(el);
+      pets.push({ k: v[1], el, x, y, tx: x, ty: y, wait: FOE_WAIT, face: 1 });
+      continue;
+    }
+    if (v[0] !== 'e') continue;
+    delete P.items[k];
+    const i = +k, x = i % P.cols, y = Math.floor(i / P.cols);
+    const el = document.createElement('div'); el.className = 'foe'; glyph(el, v[1], true); w.appendChild(el);
+    if (v[2]) { const lb = document.createElement('span'); lb.className = 'lb'; lb.textContent = v[2]; el.appendChild(lb); }
+    foes.push({ k: v[1], lb: v[2] || '', el, x, y, tx: x, ty: y, wait: FOE_WAIT, face: 1 });
+  }
+  placeFoes();
+}
+const foeAt = (x, y, me) => foes.some(f => f !== me && f.tx === x && f.ty === y);
+function foeOpen(x, y, me) {
+  if (x < 0 || x >= P.cols || y < 0 || y >= H) return false;
+  const it = P.items[y * P.cols + x];
+  if (it && (it[0] === 'b' || it[0] === 't' || it[0] === 'q' || it[0] === 'd' || it[0] === 'h' || it[0] === 'c' || it[0] === 'l')) return false;
+  return !foeAt(x, y, me);
+}
+function stepFoes(dt) {
+  if (!foes.length && !pets.length) return;
+  if (P.mode === 'x') {
+    const px = P.pos % XW, py = Math.floor(P.pos / XW);
+    stepPets(dt);
+    for (const f of foes.slice()) {
+      f.x += Math.sign(f.tx - f.x) * Math.min(Math.abs(f.tx - f.x), dt / FOE_STEP * 1.6);
+      f.y += Math.sign(f.ty - f.y) * Math.min(Math.abs(f.ty - f.y), dt / FOE_STEP * 1.6);
+      f.wait -= dt;
+      if (f.wait > 0) continue;
+      f.wait = FOE_STEP;
+      const dx = px - f.tx, dy = py - f.ty;
+      const tries = Math.abs(dx) >= Math.abs(dy) ? [[Math.sign(dx), 0], [0, Math.sign(dy)]] : [[0, Math.sign(dy)], [Math.sign(dx), 0]];
+      for (const [mx, my] of tries) {
+        if (!mx && !my) continue;
+        if (foeOpen(f.tx + mx, f.ty + my, f)) { f.tx += mx; f.ty += my; if (mx) f.face = mx; break; }
+      }
+      if (petBite(f)) continue;
+      if (f.tx === px && f.ty === py) return die(f.lb);
+    }
+  } else {
+    const cx = S.x + PW / 2, cy = S.y + PH / 2, sp = P.mode === 'r' ? FOE_FLY_RUSH : FOE_FLY;
+    for (const f of foes) {
+      if (f.wait > 0) { f.wait -= dt; continue; }
+      const dx = cx - (f.x + 0.5), dy = cy - (f.y + 0.5), d = Math.hypot(dx, dy);
+      if (d < 0.62) return die(f.lb);
+      f.x += dx / d * sp * dt; f.y += dy / d * sp * dt;
+      if (Math.abs(dx) > 0.1) f.face = dx > 0 ? 1 : -1;
+    }
+  }
+}
+/* ----- Pets: friends who hunt down Chasers (Explore rooms only) ----- */
+const PET_STEP = 0.4;
+let pets = [];
+const PET_CHEERS = ['Chomp! {p} got {f}!', 'Good pet! {p} zapped {f}!', 'Pow! {p} took down {f}!', '{p} to the rescue! Bye bye, {f}!'];
+function petOpen(x, y) {
+  if (x < 0 || x >= P.cols || y < 0 || y >= H) return false;
+  const it = P.items[y * P.cols + x];
+  return !(it && 'btqdhcl'.includes(it[0]));
+}
+/* Shortest path search. Returns the first step toward the nearest goal tile, and how far away that goal is. */
+function petPath(x, y, goals) {
+  const start = y * P.cols + x, prev = new Map([[start, -1]]), q = [start];
+  while (q.length) {
+    const i = q.shift();
+    if (i !== start && goals.has(i)) {
+      let s = i, n = 1;
+      while (prev.get(s) !== start) { s = prev.get(s); n++; }
+      return { step: s, n };
+    }
+    const cx = i % P.cols, cy = (i - cx) / P.cols;
+    for (const [mx, my] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + mx, ny = cy + my;
+      if (!petOpen(nx, ny)) continue;
+      const ni = ny * P.cols + nx;
+      if (prev.has(ni)) continue;
+      prev.set(ni, i); q.push(ni);
+    }
+  }
+  return null;
+}
+function stepPets(dt) {
+  const pi = P.pos;
+  for (const p of pets) {
+    p.x += Math.sign(p.tx - p.x) * Math.min(Math.abs(p.tx - p.x), dt / PET_STEP * 1.6);
+    p.y += Math.sign(p.ty - p.y) * Math.min(Math.abs(p.ty - p.y), dt / PET_STEP * 1.6);
+    p.wait -= dt;
+    if (p.wait > 0) continue;
+    p.wait = PET_STEP;
+    // Hunt the closest Chaser. With none left, trot along behind the player.
+    const prey = new Set(foes.map(f => f.ty * P.cols + f.tx));
+    const r = petPath(p.tx, p.ty, prey.size ? prey : new Set([pi]));
+    if (!r || (!prey.size && r.n <= 2)) continue;
+    const sx = r.step % P.cols, sy = (r.step - sx) / P.cols;
+    if (r.step === pi || pets.some(o => o !== p && o.tx === sx && o.ty === sy)) continue;
+    if (sx !== p.tx) p.face = Math.sign(sx - p.tx);
+    p.tx = sx; p.ty = sy;
+    const f = foes.find(f => f.tx === sx && f.ty === sy);
+    if (f) zapFoe(f, p);
+  }
+}
+/* A Chaser that walks into a pet gets zapped too. */
+function petBite(f) {
+  const p = pets.find(p => p.tx === f.tx && p.ty === f.ty);
+  if (p) zapFoe(f, p);
+  return !!p;
+}
+function zapFoe(f, p) {
+  foes.splice(foes.indexOf(f), 1);
+  f.el.style.translate = (f.tx * $('pview').clientWidth / 10) + 'px ' + (f.ty * $('pview').clientWidth / 10) + 'px';
+  f.el.classList.add('poof'); setTimeout(() => f.el.remove(), 450);
+  beep([660, 990, 1320], 0.06);
+  const name = p.k;
+  say(foes.length ? PET_CHEERS[Math.floor(Math.random() * PET_CHEERS.length)].replace('{p}', name).replace('{f}', (f.lb ? f.lb : 'a Chaser')) : name + ' cleared the room! 🐾 No more Chasers.');
+}
+/* An enemy that jumps out of a Mystery crate. It waits a moment so the player can react. */
+function spawnFoe(i, k) {
+  const x = i % P.cols, y = Math.floor(i / P.cols), el = document.createElement('div');
+  el.className = 'foe'; glyph(el, k, true); $('pworld').appendChild(el);
+  foes.push({ k, el, x, y, tx: x, ty: y, wait: FOE_WAIT, face: 1 });
+  placeFoes();
+}
+function placeFoes() {
+  if (!foes.length && !pets.length) return;
+  const cell = $('pview').clientWidth / 10;
+  for (const f of foes.concat(pets)) {
+    f.el.style.width = f.el.style.height = cell + 'px'; f.el.style.fontSize = (cell * 0.7) + 'px';
+    f.el.classList.toggle('fl', flipFor(f.k, f.face));
+    f.el.style.translate = (f.x * cell) + 'px ' + (f.y * cell) + 'px';
+  }
+}
+
+/* ----- Jump and Rush rooms: side view with gravity ----- */
+function solid(tx, ty) {
+  if (tx < 0 || tx >= P.cols) return true;
+  if (ty < 0 || ty >= H) return false;
+  const it = P.items[ty * P.cols + tx];
+  return !!it && it[0] === 'b';
+}
+function hits(x, y) {
+  const x1 = Math.floor(x + PW - 1e-6), y1 = Math.floor(y + PH - 1e-6);
+  for (let ty = Math.floor(y); ty <= y1; ty++) for (let tx = Math.floor(x); tx <= x1; tx++) if (solid(tx, ty)) return true;
+  return false;
+}
+function step(dt) {
+  const rush = P.mode === 'r', vx = rush ? RUSH : (S.r - S.l) * RUN;
+  if (vx) P.face = vx > 0 ? 1 : -1;
+  S.coyote = S.ground ? 0.09 : Math.max(0, S.coyote - dt);
+  if (rush && S.j) S.buf = 0.06;
+  if (S.buf > 0 && S.coyote > 0) { S.vy = -JUMP; S.buf = 0; S.coyote = 0; S.ground = false; beep([520], 0.05); }
+  S.buf = Math.max(0, S.buf - dt);
+  if (!rush && !S.j && S.vy < -5) S.vy = -5;
+  S.vy = Math.min(20, S.vy + GRAV * dt);
+  // sideways
+  let nx = S.x + vx * dt, blocked = false;
+  if (vx && hits(nx, S.y)) { nx = vx > 0 ? Math.floor(nx + PW) - PW - 0.001 : Math.floor(nx) + 1.001; blocked = true; }
+  S.x = nx; if (S.x > S.far) S.far = S.x;
+  if (rush && blocked) return die();
+  // up and down
+  let ny = S.y + S.vy * dt;
+  if (hits(S.x, ny)) { ny = S.vy > 0 ? Math.floor(ny + PH) - PH - 0.001 : Math.floor(ny) + 1.001; S.vy = 0; }
+  S.y = ny;
+  const was = S.ground;
+  S.ground = hits(S.x, S.y + 0.03) && !hits(S.x, S.y);
+  if (rush) rushFeel(dt, was);
+  if (S.y > H + 1) return die();
+  // what are we touching?
+  const x0 = Math.floor(S.x + 0.12), x1 = Math.floor(S.x + PW - 0.12), y0 = Math.floor(S.y + 0.15), y1 = Math.floor(S.y + PH - 0.05);
+  let near = null;
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (tx < 0 || tx >= P.cols || ty < 0 || ty >= H) continue;
+    const i = ty * P.cols + tx, it = P.items[i];
+    if (!it) continue;
+    if (it[0] === 'h') return die(it[2]);
+    if (it[0] === 'g') { collect(i); draw(); }
+    else if (it[0] === 't') near = it;
+    else if (it[0] === 'd') {
+      if (doorLocked()) { const left = giftsLeft(); say('Locked. Collect ' + left + ' more good habit' + plural(left) + ' first.'); }
+      else return roomDone();
+    }
+  }
+  if (near) { glyph($('bwho'), near[1]); $('btext').textContent = near[2].trim() || '...'; $('bubble').hidden = false; S.bub = 1.6; }
+  else if (S.bub > 0) { S.bub -= dt; if (S.bub <= 0) $('bubble').hidden = true; }
+}
+/* Rush rooms feel like a rhythm runner: the player spins in the air, lands upright, and leaves a sparkly trail.
+   The jump arc is the same as before, so older Rush rooms stay beatable. Holding jump keeps jumping each landing. */
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rushFeel(dt, was) {
+  if (CALM) return;
+  if (!S.ground) S.rot += 540 * dt; // one full turn over a jump
+  else if (S.rot % 360) {
+    const r = S.rot % 360, go = r < 90 ? -1 : 1, nxt = r < 90 ? S.rot - r : S.rot - r + 360;
+    S.rot = go < 0 ? Math.max(nxt, S.rot - 900 * dt) : Math.min(nxt, S.rot + 900 * dt);
+    if (S.rot === nxt) S.rot = 0;
+  }
+  if (S.ground && !was) dust(6, 0.5);
+  S.trail -= dt;
+  if (S.trail <= 0) { S.trail = 0.045; dust(1, 0); }
+}
+function dust(n, kick) {
+  const w = $('pworld'), cell = $('pview').clientWidth / 10;
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('i'); d.className = 'dust';
+    const sz = (0.1 + Math.random() * 0.1) * cell;
+    d.style.width = d.style.height = sz + 'px';
+    d.style.left = ((S.x + 0.05 + (kick ? Math.random() * PW : 0)) * cell - sz / 2) + 'px';
+    d.style.top = ((S.y + PH * (kick ? 1 : 0.35 + Math.random() * 0.5)) * cell - sz / 2) + 'px';
+    if (kick) d.style.setProperty('--dx', ((Math.random() - 0.5) * cell * 0.8) + 'px');
+    w.appendChild(d); setTimeout(() => d.remove(), 420);
+  }
+}
+function place() {
+  if (P.mode === 'x' || P.mode === 'k') return;
+  const cell = $('pview').clientWidth / 10, lead = P.mode === 'r' ? 3 : 4.7;
+  const cam = Math.max(0, Math.min(P.cols - 10, S.x - lead));
+  $('pworld').style.transform = 'translate3d(' + (-cam * cell) + 'px,0,0)';
+  const me = $('pme'); me.classList.toggle('fl', flipFor(P.card.a, P.face)); me.style.width = me.style.height = cell + 'px'; me.style.fontSize = (cell * 0.7) + 'px';
+  me.style.translate = ((S.x - (1 - PW) / 2) * cell) + 'px ' + ((S.y - (1 - PH)) * cell) + 'px';
+  me.style.rotate = P.mode === 'r' && S.rot ? S.rot + 'deg' : '';
+}
+function loop(ts) {
+  if (!S.run) return;
+  const dt = Math.min(0.05, Math.max(0, (ts - S.t) / 1000)); S.t = ts;
+  if (P.mode === 'k') { rhythmFrame(); S.raf = requestAnimationFrame(loop); return; }
+  if (P.on && !S.hold && !P.talking && P.mode !== 'x') {
+    if (S.j && !S.jPrev) S.buf = 0.12;
+    S.jPrev = S.j; S.dirty = false;
+    const n = Math.max(1, Math.ceil(dt / 0.012));
+    for (let i = 0; i < n && !S.dirty; i++) { step(dt / n); if (!S.dirty) stepFoes(dt / n); }
+  } else if (P.on && !S.hold && !P.talking) { S.dirty = false; stepFoes(dt); }
+  place(); placeFoes(); if (P.mode === 'r' && P.on) showScore();
+  S.raf = requestAnimationFrame(loop);
+}
+function startLoop() { if (S.run) return; S.run = true; S.t = performance.now(); S.raf = requestAnimationFrame(loop); }
+function stopLoop() { S.run = false; cancelAnimationFrame(S.raf); S.l = S.r = S.j = 0; }
+
+/* ----- Rhythm rooms -----
+   Notes come from the song files themselves: a script found the beats and hits in each track (see README).
+   Chart format: 4 characters per note. 3 = time in 1/100 s (base 36). 1 = lane * 8 + difficulty bits (1 Chill, 2 Merry, 4 Blizzard). */
+const CHARTS = {
+  'jingle-bells': [21818, '01on02nk03lf04ju05hn06fk07dv08bu09970a760b5n0c3k0d2d0dkk0e060eyn0fwu0gun0hsm0iqu0jov0kmm0lkn0miu0nh60of70pdm0qb70r940s7v0t5s0u3n0v1m0vzv0wyk0xwn0yue0zsn10qk11ov12mu13k714i615gn16ek16ws17cl18bm18t4199v1a7u1b5n1c3m1d1v1dzu1exn1fvm1gtv1hsu1iq71jo61kmf1lk41mi41ngs1nyn'],
+  'snowy-puzzle-loop': [36923, '01ev026s02zn03su04lv05e4067n06zk07sf08lm09ef0a7e0b070bse0cl70de40e7f0f0c0ftn0gmk0hef0i7c0j0n0jtk0kmf0lfm0m7n0n0s0ntn0om60pfv0q8s0r1n0rts0smv0tf40u8v0v1s0vun0wms0xfv0y8m0z1f0zue10n711gc128n131m13uv14ns15gn169s171v17u618nn19gk1a9f1b261bv71cne1dg71e961f2n1fvk1gov1hgs1i9n1j2s1jvv1ko41lhv1mas1n2m1nvv1oom1phk1qaf1r341rvv1sos1thn1uam1v3f1vwk1wpf1xhc1yan1z3m1zwf20p621i722ac233723w624pv25i626bf274e27wv28ps29in2abk2b4f2bxk2cpm2dif2eb62f442fxv2gq62hjf2ibc2j4n2jxk2kqv2lju2mcn2n4k2nxf2oqc2pj72qc42r5v2ry62sq72tje'],
+  'deck-the-halls': [25600, '00wk01gv020k034e048705ce05wc06gn07k608of098k09su0acc0awn0c0k0ckf0d440e8v0fcu0gg40hlv0ipk0j9n0jts0kxe0lhc0m170n5e0o9n0pd60qhf0r1k0rlu0s5c0spn0ttk0udf0ux40w160x5v0ya40zef0zyc10ik112v11ms12qf13ac13um14yk15if162k176f18au18ul19eu1aiv1b241bmu1cqv1dum1ezn1g3c1gnk1h7v1ibk1ivn1jfs1kje1l3c1ln71mre1nbd1nvm1oz71q3u1qns1r771rrs1sbu1tfk1tzv1ujk1vof1w8c1ws61xw51ygc'],
+  'we-wish-you': [17143, '01ck01sf02r403r704ru05rm06qv07qk089s08qf09p60ap70bpm0cpn0d8c0dok0e8k0eov0fo60gnv0hnu0in60jnf0kme0lm40m4c0mmv0nlu0olf0p4c0pl60qlf0rkc0skn0tku0uju0vj70wj60xjs0yin0zim10iu11hf12hu13hv14h6151t16gu17gf18fu19fc19yc1afv'],
+  'silent-night': [46957, '01nn02km03gf04dm059f066c072707zc08vf09sm0aon0bms0cin0dfm0ebf0f8m0g4f0h1c0hy70iuc0jrf0knm0lkv0mhs0nen0oam0p6v0q3s0r0n0rws0stv0tp60umv0vn40wfv0xgs0ydn0z94101v112u11zn12vk13sf14ok15lf16hm17en18as197n1a4e1b0n1bxk1ctv1dqs1emm1fjv1gfm1hck1i8f1j5k1k1n1kyu1lun1mrk1nnf1okc1pg71qd41r9f1s6m1t2n1tzs1uwn1vse1wpn1xlk1yiv1zes20bm217v224m230k23xf24tk25qn26mu27jn28fm29cf2a8c2b572c142cyf2dum2erv2fns2gkn2hhm2idv2jas2k6n2l3s2lzv2mw62nsv2ops2pln2qis2rev2sb42t7f2u4m2v0v2vxs2wtn2xq42ymf2zjm30fv31cs328n335k342f34ye35vn36vk37of38oe39h73ai43bev3cb63d773e4c3f0f3fxm3gt73hqc3imn3jk43kgf3ldm']
+};
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+const LANE_COL = ['#e2333a', '#3fae5a', '#f2b632', '#3f7fdc'], LANE_KEY = ['D', 'F', 'J', 'K'];
+const KEYLANE = { d: 0, f: 1, j: 2, k: 3, arrowleft: 0, arrowdown: 1, arrowup: 2, arrowright: 3 };
+const LEAD = 2.4, PERFECT = 0.07, GOOD = 0.16;
+const R = { notes: [], len: 0, dur: 1, fall: 1.6, need: 0, state: '', t0: 0, audio: null, bad: false, started: false, loop: 0, lastCT: 0,
+  hit: 0, perfect: 0, combo: 0, maxCombo: 0, score: 0, fb: [], flash: [0, 0, 0, 0], held: [0, 0, 0, 0], end: '', endT: 0, imgs: {} };
+function chartFor(room) {
+  const ch = CHARTS[room.sg] || CHARTS[TRACKS[0]], dur = ch[0] / 1000, bit = 1 << room.lv, loops = dur < 24 ? 2 : 1, out = [];
+  for (let l = 0; l < loops; l++) for (let i = 0; i + 4 <= ch[1].length; i += 4) {
+    const t = parseInt(ch[1].slice(i, i + 3), 36) / 100, c = parseInt(ch[1][i + 3], 36);
+    if (c & bit) out.push({ t: t + l * dur, lane: c >> 3, done: 0 });
+  }
+  return { notes: out, dur, len: loops * dur };
+}
+function rhythmReset() {
+  const room = P.card.r[P.room], ch = chartFor(room);
+  R.notes = ch.notes; R.dur = ch.dur; R.len = ch.len; R.fall = LEVELS[room.lv][2];
+  // Words, pictures, or both. About 1 in 4 notes is a trap. With both on, about 1 in 3 notes is a picture.
+  const traps = room.tw ? room.nw.split(',').map(w => w.trim()).filter(Boolean) : [];
+  const pics = picsOn(room), ptraps = pics ? room.tp || [] : [];
+  const goodW = room.gw.split(', ');
+  let gi = 0, bi = 0, pi = 0;
+  R.notes.forEach((n, i) => {
+    let pic = !room.tw || (pics && i % 3 === 2);
+    let bad = i > 3 && (i * 7 + 3) % 4 === 0;
+    if (bad && !(pic ? ptraps : traps).length) { if (room.tw && pics && (pic ? traps : ptraps).length) pic = !pic; else bad = false; }
+    n.bad = bad ? 1 : 0; n.word = ''; n.k = '';
+    if (pic) n.k = bad ? ptraps[pi++ % ptraps.length] : room.nt;
+    else n.word = bad ? traps[bi++ % traps.length] : goodW[gi++ % goodW.length];
+    n.name = n.word || (bad ? PTRAPS[PTRAP_KEYS.indexOf(n.k)][1] : '');
+  });
+  R.good = R.notes.filter(n => !n.bad).length;
+  R.need = Math.ceil(R.good * room.gl / 100);
+  R.hit = R.perfect = R.combo = R.maxCombo = R.score = 0; R.fb = []; R.flash = [0, 0, 0, 0]; R.held = [0, 0, 0, 0];
+  R.state = 'wait'; R.started = false; R.loop = 0; R.lastCT = 0; R.end = '';
+  if (!R.audio) {
+    R.audio = new Audio(); R.audio.preload = 'auto'; R.audio.loop = true;
+    R.audio.addEventListener('error', () => { R.bad = true; });
+  }
+  R.audio.pause();
+  const url = trackUrl(room.sg);
+  if (R.audio.src !== url) { R.bad = false; R.audio.src = url; try { R.audio.load(); } catch (e) {} }
+  try { R.audio.currentTime = 0; } catch (e) {}
+  R.audio.volume = muted ? 0 : 0.6;
+}
+function stopRhythm() { if (R.audio) R.audio.pause(); if (R.state === 'play') R.state = ''; }
+/* Song time in seconds. The clock runs on its own, and follows the music when the music is playing. */
+function rNow() {
+  const now = (performance.now() - R.t0) / 1000, a = R.audio;
+  if (R.started && !R.bad && a && !a.paused && a.readyState > 2) {
+    const ct = a.currentTime;
+    if (ct < R.lastCT - 1) R.loop++;
+    R.lastCT = ct;
+    const at = R.loop * R.dur + ct;
+    if (ct > 0.05 && Math.abs(at - now) > 0.06) { R.t0 = performance.now() - at * 1000; return at; }
+  }
+  return now;
+}
+function rhythmPress(lane, key) {
+  if (!P.on || S.hold) return;
+  if (R.state === 'fail') { rhythmReset(); return; }
+  if (R.state !== 'play' || lane < 0) return;
+  const t = rNow(); R.flash[lane] = 1; if (key) R.held[lane] = 1;
+  let best = null;
+  for (const n of R.notes) {
+    if (n.done || n.lane !== lane) continue;
+    if (n.t - t > GOOD) break;
+    if (Math.abs(n.t - t) <= GOOD) { best = n; break; }
+  }
+  if (!best) return;
+  if (best.bad) {
+    best.done = 1; R.hit = Math.max(0, R.hit - 1); R.combo = 0; R.score = Math.max(0, R.score - 100);
+    R.fb.push({ lane, text: '−1  ' + best.name + ' is not a leadership trait!', col: '#ff8a7a', at: performance.now(), big: 1 });
+    beep([220, 165], 0.1); say('−1 point. ' + best.name + ' is not a leadership trait. Let traps fall past.'); showScore();
+    return;
+  }
+  const d = Math.abs(best.t - t), perfect = d <= PERFECT;
+  best.done = 1; R.hit++; R.combo++; R.maxCombo = Math.max(R.maxCombo, R.combo);
+  if (perfect) R.perfect++;
+  R.score += (perfect ? 100 : 50) + Math.min(R.combo, 50) * 2;
+  R.fb.push({ lane, text: perfect ? 'Perfect!' : 'Good', col: perfect ? '#ffd75e' : '#ffffff', at: performance.now() });
+  if (R.bad || muted) beep([[523, 587, 659, 784][lane]], 0.06);
+  showScore();
+}
+function rhythmEnd(quit) {
+  R.audio && R.audio.pause();
+  const total = R.good;
+  if (!quit && R.hit >= R.need) {
+    R.state = 'win'; R.endT = performance.now();
+    R.end = 'You did it! ' + R.hit + ' of ' + total + ' notes. Best combo: ' + R.maxCombo + '.';
+    beep([523, 659, 784], 0.09); say(R.end);
+    setTimeout(() => { if (R.state === 'win' && P.mode === 'k' && P.on) roomDone(); }, 1800);
+  } else {
+    const n = R.score, nb = saveBest(n); P.best = Math.max(P.best, n);
+    R.state = 'fail';
+    R.end = quit ? 'Paused. Tap or press Space to start the song again.'
+      : 'So close! You hit ' + R.hit + ' of ' + total + '. You need ' + R.need + '.' + (nb && n ? ' New best score: ' + n + '!' : '');
+    if (!quit) beep([330, 220], 0.12);
+    say(R.end + (quit ? '' : ' Tap or press Space to try again.'));
+  }
+}
+function rhythmLayout(w, h) {
+  const lw = Math.min(w / 4, h * 0.24), left = (w - lw * 4) / 2;
+  return { lw, left, hitY: h * 0.83, r: Math.min(lw * 0.36, h * 0.07) };
+}
+function sprite(x, k, cx, cy, size) {
+  if (ART[k]) {
+    let im = R.imgs[k];
+    if (!im) { im = R.imgs[k] = new Image(); im.src = ART[k][1]; }
+    if (im.complete && im.naturalWidth) x.drawImage(im, cx - size / 2, cy - size / 2, size, size);
+  } else {
+    x.font = size + 'px ' + getComputedStyle(document.documentElement).getPropertyValue('--emoji');
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(k, cx, cy + size * 0.06);
+  }
+}
+function rhythmFrame() {
+  const cv = $('rcan'), w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const room = P.card.r[P.room], th = THEMES[room.th], light = room.th >= 4, ink = light ? '#1d2b3a' : '#ffffff';
+  if (R.state === 'wait' && P.on && !S.hold) { R.state = 'play'; R.t0 = performance.now() + LEAD * 1000; }
+  const t = R.state === 'play' ? rNow() : R.state === 'wait' ? -LEAD : R.len;
+  if (R.state === 'play') {
+    if (t >= 0 && !R.started) { R.started = true; if (!R.bad) { try { R.audio.currentTime = 0; } catch (e) {} const pl = R.audio.play(); if (pl && pl.catch) pl.catch(() => { R.bad = true; }); } }
+    for (const n of R.notes) {
+      if (n.t > t) break;
+      if (!n.done && t - n.t > GOOD && n.bad) { n.done = -2; continue; }
+      if (!n.done && t - n.t > GOOD) { n.done = -1; R.combo = 0; R.fb.push({ lane: n.lane, text: 'Miss', col: '#9fb0c4', at: performance.now() }); }
+    }
+    if (t > R.len + 0.4) rhythmEnd(false);
+  }
+  const L = rhythmLayout(w, h), now = performance.now();
+  x.fillStyle = th[1]; x.fillRect(0, 0, w, h);
+  for (let i = 0; i < 4; i++) {
+    const lx = L.left + i * L.lw;
+    x.fillStyle = i % 2 ? th[2] : th[1]; x.fillRect(lx, 0, L.lw, h);
+    R.flash[i] = Math.max(R.held[i] ? 0.35 : 0, R.flash[i] - 0.06);
+    if (R.flash[i] > 0) { x.globalAlpha = R.flash[i] * 0.5; x.fillStyle = LANE_COL[i]; x.fillRect(lx, 0, L.lw, h); x.globalAlpha = 1; }
+    const cx = lx + L.lw / 2;
+    x.lineWidth = Math.max(3, L.r * 0.18); x.strokeStyle = LANE_COL[i];
+    x.beginPath(); x.arc(cx, L.hitY, L.r, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = ink; x.globalAlpha = 0.85; x.font = 'bold ' + Math.round(L.r * 0.8) + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(LANE_KEY[i], cx, L.hitY + L.r * 1.75); x.globalAlpha = 1;
+  }
+  // notes
+  for (const n of R.notes) {
+    if (n.done) continue;
+    const y = L.hitY - (n.t - t) / R.fall * L.hitY;
+    if (y < -L.r) break;
+    if (y > h + L.r) continue;
+    const cx = L.left + n.lane * L.lw + L.lw / 2;
+    if (n.word) {
+      // A word note: a pill as wide as the lane, with the word as big as fits.
+      const pw = L.lw * 0.94, ph = L.r * 1.5, rr = ph / 2;
+      x.fillStyle = LANE_COL[n.lane]; x.beginPath(); x.roundRect(cx - pw / 2, y - ph / 2, pw, ph, rr); x.fill();
+      x.fillStyle = '#fff'; x.beginPath(); x.roundRect(cx - pw / 2 + 3, y - ph / 2 + 3, pw - 6, ph - 6, rr - 3); x.fill();
+      let fs = Math.round(ph * 0.5); x.font = '800 ' + fs + 'px system-ui,sans-serif';
+      const tw = x.measureText(n.word).width, room2 = pw - 14;
+      if (tw > room2) { fs = Math.max(9, Math.floor(fs * room2 / tw)); x.font = '800 ' + fs + 'px system-ui,sans-serif'; }
+      x.fillStyle = '#1d2b3a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n.word, cx, y + 1);
+      continue;
+    }
+    x.fillStyle = LANE_COL[n.lane]; x.beginPath(); x.arc(cx, y, L.r, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, y, L.r * 0.78, 0, Math.PI * 2); x.fill();
+    sprite(x, n.k || room.nt, cx, y, L.r * 1.25);
+  }
+  // hit words
+  R.fb = R.fb.filter(f => now - f.at < (f.big ? 1400 : 600));
+  for (const f of R.fb) {
+    if (f.big) {
+      // Trap popup: a small box in the middle of the screen.
+      const k = (now - f.at) / 1400, fs = Math.max(13, Math.round(h * 0.038));
+      x.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; x.font = 'bold ' + fs + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const bw = Math.min(w - 16, x.measureText(f.text).width + 28), by = h * 0.45 - k * 12;
+      x.fillStyle = 'rgba(18,59,59,.92)'; x.beginPath(); x.roundRect(w / 2 - bw / 2, by - fs, bw, fs * 2, 10); x.fill();
+      x.strokeStyle = '#e2725b'; x.lineWidth = 3; x.stroke();
+      x.fillStyle = '#fff'; x.fillText(f.text, w / 2, by, bw - 16); continue;
+    }
+    const k = (now - f.at) / 600;
+    x.globalAlpha = 1 - k; x.fillStyle = f.col === '#ffffff' || f.col === '#9fb0c4' ? (light ? '#1d2b3a' : f.col) : f.col;
+    x.font = 'bold ' + Math.round(L.r * 0.6) + 'px system-ui,sans-serif'; x.textAlign = 'center';
+    x.fillText(f.text, L.left + f.lane * L.lw + L.lw / 2, L.hitY - L.r * 1.6 - k * L.r);
+  }
+  x.globalAlpha = 1;
+  // top bar: song progress and goal
+  const pw = w - 24, prog = Math.max(0, Math.min(1, t / R.len));
+  x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(12, 10, pw, 6);
+  x.fillStyle = '#ffd75e'; x.fillRect(12, 10, pw * prog, 6);
+  x.fillStyle = ink; x.font = 'bold ' + Math.max(12, Math.round(h * 0.04)) + 'px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top';
+  x.fillText('🎯 ' + R.hit + ' / ' + R.need, 12, 22);
+  x.textAlign = 'right'; if (R.combo > 1) x.fillText('Combo ' + R.combo, w - 12, 22);
+  // count-in and end card
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (R.state === 'play' && t < 0) {
+    x.font = 'bold ' + Math.round(h * 0.18) + 'px system-ui,sans-serif'; x.fillStyle = ink;
+    x.fillText(String(Math.ceil(-t / LEAD * 3)), w / 2, h * 0.42);
+  }
+  if (R.state === 'win' || R.state === 'fail') {
+    x.fillStyle = 'rgba(14,26,43,.82)'; x.fillRect(0, h * 0.3, w, h * 0.3);
+    x.fillStyle = '#fff'; x.font = 'bold ' + Math.round(h * 0.065) + 'px system-ui,sans-serif';
+    x.fillText(R.state === 'win' ? '🎉 Door open!' : R.end.startsWith('Paused') ? 'Paused' : 'Almost!', w / 2, h * 0.39);
+    x.font = Math.round(h * 0.04) + 'px system-ui,sans-serif';
+    x.fillText(R.state === 'win' ? R.hit + ' of ' + R.good + ' notes' : 'Tap or press Space to try again', w / 2, h * 0.51);
+  }
+}
+
+function initPlayer() {
+  watchGrid($('pgrid'));
+  $('goBtn').addEventListener('click', () => { $('titleScreen').hidden = true; P.on = true; beep([440, 660], 0.07); startMusic(); draw(); place(); showEss(); });
+  $('againBtn').addEventListener('click', () => startPlay(P.card, P.preview, 0));
+  $('choice').addEventListener('click', e => e.stopPropagation());
+  $('backBtn').addEventListener('click', () => { P.on = false; stopRhythm(); showEditor(); });
+  const rc = $('rcan');
+  rc.addEventListener('pointerdown', e => {
+    if (!P.on || P.mode !== 'k') return;
+    e.preventDefault();
+    const b = rc.getBoundingClientRect(), L = rhythmLayout(b.width, b.height), lane = Math.floor((e.clientX - b.left - L.left) / L.lw);
+    rhythmPress(lane >= 0 && lane < 4 ? lane : -1);
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && R.state === 'play') rhythmEnd(true); });
+  $('muteBtn').addEventListener('click', e => { muted = !muted; store.set('heroncards.mute', muted ? '1' : '0'); e.target.textContent = muted ? '🔇' : '🔊'; if (muted) stopMusic(); else if (P.on) startMusic(); if (R.audio) R.audio.volume = muted ? 0 : 0.6; musicLabel(); });
+  $('musicBtn').addEventListener('click', () => {
+    if (muted) { muted = false; store.set('heroncards.mute', '0'); $('muteBtn').textContent = '🔊'; musicOn = true; }
+    else musicOn = !musicOn;
+    store.set('heroncards.music', musicOn ? '1' : '0');
+    if (musicOn) startMusic(); else stopMusic();
+    musicLabel();
+  });
+  $('dialog').addEventListener('click', closeTalk);
+  const DIRS = { arrowup: [0, -1], arrowdown: [0, 1], arrowleft: [-1, 0], arrowright: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
+  const key = (e, down) => {
+    if ($('player').hidden || !P.on || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase(), d = DIRS[k], jump = k === ' ' || k === 'spacebar';
+    if (P.mode === 'k') {
+      if (KEYLANE[k] !== undefined) { e.preventDefault(); if (down) rhythmPress(KEYLANE[k], true); else R.held[KEYLANE[k]] = 0; }
+      else if (jump || k === 'enter') { e.preventDefault(); if (down) rhythmPress(-1); }
+      return;
+    }
+    if (P.asking) {
+      if (down && /^[1-3]$/.test(k) && P.askMap[+k - 1] !== undefined) { e.preventDefault(); answer(P.askMap[+k - 1]); }
+      else if (down && k === 'escape') { closeAsk(); P.talking = false; }
+      else if (d || jump) e.preventDefault();
+      return;
+    }
+    if (down && P.talking) { e.preventDefault(); return closeTalk(); }
+    if (!d && !jump) return;
+    e.preventDefault();
+    if (P.mode === 'x') { if (down && d) move(d[0], d[1]); return; }
+    if (jump || (d && d[1] === -1)) S.j = down ? 1 : 0;
+    else if (d && d[0] === -1) S.l = down ? 1 : 0;
+    else if (d && d[0] === 1) S.r = down ? 1 : 0;
+  };
+  window.addEventListener('keydown', e => { if (!e.repeat || P.mode === 'x') key(e, true); else if (!$('player').hidden && P.on) { const k = e.key.toLowerCase(); if (k === ' ' || k.startsWith('arrow')) e.preventDefault(); } });
+  window.addEventListener('keyup', e => key(e, false));
+  window.addEventListener('blur', () => { S.l = S.r = S.j = 0; });
+  $('dpad').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const [dx, dy] = b.dataset.d.split(',').map(Number); move(dx, dy);
+  });
+  $('pad2').querySelectorAll('button').forEach(b => {
+    const set = v => e => { e.preventDefault(); S[b.dataset.k] = v; };
+    b.addEventListener('pointerdown', set(1)); b.addEventListener('pointerup', set(0));
+    b.addEventListener('pointerleave', set(0)); b.addEventListener('pointercancel', set(0));
+  });
+  const view = $('pview');
+  view.addEventListener('pointerdown', () => { if (P.mode !== 'x' && P.on) S.j = 1; });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => view.addEventListener(n, () => { if (P.mode !== 'x') S.j = 0; }));
+  let sx = 0, sy = 0, tracking = false;
+  view.addEventListener('touchstart', e => { const t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY; tracking = true; }, { passive: true });
+  view.addEventListener('touchend', e => {
+    if (!tracking || P.mode !== 'x') return; tracking = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    Math.abs(dx) > Math.abs(dy) ? move(Math.sign(dx), 0) : move(0, Math.sign(dy));
+  }, { passive: true });
+  window.addEventListener('resize', () => { if (!$('player').hidden) place(); });
+}
+
+/* ===== Start up ===== */
+async function route() {
+  const h = location.hash;
+  if (h.startsWith('#c=')) {
+    try {
+      const c = await decode(h.slice(3));
+      $('editLink').href = baseUrl() + '#e=' + h.slice(3); $('makeLink').href = baseUrl();
+      startPlay(c, false, 0);
+    } catch (e) {
+      $('editor').hidden = true; $('top').hidden = true; $('player').hidden = false;
+      $('titleScreen').hidden = true; $('endScreen').hidden = true; $('brokenScreen').hidden = false; $('pfoot').hidden = false;
+      $('dpad').hidden = true; $('makeLink').href = baseUrl(); $('editLink').hidden = true;
+    }
+    return;
+  }
+  const old = store.get(KEY);
+  if (h.startsWith('#e=')) {
+    try {
+      card = await decode(h.slice(3)); cur = 0; sel = -1;
+      if (old && old !== JSON.stringify(card) && old !== JSON.stringify(newCard())) {
+        const ban = $('banner'); ban.textContent = 'Loaded a card from a link. Your earlier draft is still saved. ';
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Bring back my earlier draft';
+        b.addEventListener('click', () => { try { card = sanitize(JSON.parse(old)); } catch (e) {} cur = 0; sel = -1; save(); ban.hidden = true; fillFields(); renderEditor(); });
+        ban.appendChild(b); ban.hidden = false;
+      }
+      save();
+    } catch (e) {}
+    try { history.replaceState(null, '', baseUrl()); } catch (e) {}
+  } else if (old) {
+    try { card = sanitize(JSON.parse(old)); } catch (e) { card = newCard(); }
+  }
+  showEditor();
+}
+initEditor(); initPlayer(); route();
+window.addEventListener('hashchange', () => { if (location.hash.startsWith('#c=') || location.hash.startsWith('#e=')) route(); });
+})();
+</script>
+</body>
+</html>
