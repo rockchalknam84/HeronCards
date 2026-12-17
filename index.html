@@ -274,8 +274,6 @@ button .spr{margin:auto}
     <div id="shareBox" hidden>
       <textarea id="linkOut" readonly aria-label="Your card link"></textarea>
       <div class="row"><button id="copyBtn" type="button">Copy link</button><a id="openLink" target="_blank" rel="noopener">Open card</a></div>
-      <div class="row"><button id="shortBtn" type="button">✂️ Make a short link</button></div>
-      <div class="shortrow" id="shortRow" hidden><input id="shortOut" readonly aria-label="Short link"><button id="shortCopy" type="button">Copy</button></div>
       <p class="note" id="shortNote" hidden></p>
       <div class="row" id="formRow" hidden><a id="formLink" target="_blank" rel="noopener">✅ Turn it in</a></div>
       <p class="note">This link <b>is</b> your card. If you change anything, get a new link.</p>
@@ -332,7 +330,7 @@ button .spr{margin:auto}
 /* ===== Teacher settings ===== */
 const CONFIG = {
   PORTAL_URL: 'https://script.google.com/a/macros/ridgefieldsd.org/s/AKfycbxaokDekSXikdo-kWu4oHau6sLZDHT_TIJlnjYRIBbUMzw4i9JYTNnCbTCYPbU9s85Z/exec',      // Heron Game Center web app link (ends in /exec). Shows a one-click "Turn it in" button.
-  SHORTENER: 'is.gd',  // 'is.gd' makes short links when a student clicks Make a short link. Set to '' to hide the button.
+  SHORTENER: 'is.gd',  // Get my card link gives a short is.gd link (long link if that fails). Set to '' for long links only.
   FORM_URL: '',        // or a Google Form link instead (only used if PORTAL_URL is empty)
   HUB_URL: 'hub.html'  // set to '' to hide the Class hub link
 };
@@ -618,7 +616,8 @@ async function decode(code) {
   return sanitize(JSON.parse(new TextDecoder().decode(bytes)));
 }
 const baseUrl = () => location.href.split('#')[0];
-/* Short links from is.gd (no account or key). Only sent when the student clicks Make a short link. JSONP, because is.gd has no CORS. */
+/* Short links from is.gd (no account or key). Get my card link makes one automatically. JSONP, because is.gd has no CORS. */
+let shortGen = 0; const shortCache = {};
 function shorten(url) {
   return new Promise((ok, no) => {
     if (url.length > 5000) return no(new Error('long'));
@@ -1003,8 +1002,17 @@ function initEditor() {
   $('testBtn').addEventListener('click', () => { stopPreview(); startPlay(sanitize(JSON.parse(JSON.stringify(card))), true, cur); startMusic(); });
   $('linkBtn').addEventListener('click', async () => {
     const code = await encode(card), url = baseUrl() + '#c=' + code;
-    $('linkOut').value = url; $('openLink').href = url; $('shareBox').hidden = false; $('copyBtn').textContent = 'Copy link';
-    $('shortBtn').hidden = !CONFIG.SHORTENER; $('shortBtn').disabled = false; $('shortRow').hidden = true; $('shortNote').hidden = true;
+    const my = ++shortGen, note = $('shortNote');
+    $('linkOut').value = url; $('openLink').href = url; $('shareBox').hidden = false; $('copyBtn').textContent = 'Copy link'; note.hidden = true;
+    // Short link by default. The long link is only used if is.gd can't make one.
+    if (CONFIG.SHORTENER) {
+      $('linkOut').value = 'Making your short link…'; $('copyBtn').disabled = true;
+      let short = '';
+      try { short = shortCache[url] || (shortCache[url] = await shorten(url)); }
+      catch (e) { note.textContent = e && e.message === 'long' ? 'Your card is too big for a short link, so this is the long link. It works the same.' : 'Couldn’t make a short link right now, so this is the long link. It works the same.'; note.hidden = false; }
+      if (my !== shortGen) return;
+      $('copyBtn').disabled = false; $('linkOut').value = short || url; $('openLink').href = short || url;
+    }
     const turnIn = CONFIG.PORTAL_URL ? CONFIG.PORTAL_URL + (CONFIG.PORTAL_URL.includes('?') ? '&' : '?') + 'card=' + code : CONFIG.FORM_URL;
     $('formRow').hidden = !turnIn; if (turnIn) $('formLink').href = turnIn;
     $('linkOut').focus(); $('linkOut').select();
@@ -1016,25 +1024,6 @@ function initEditor() {
     $('copyBtn').textContent = ok ? 'Copied!' : 'Press Ctrl+C to copy';
   });
   $('linkOut').addEventListener('focus', e => e.target.select());
-  $('shortOut').addEventListener('focus', e => e.target.select());
-  $('shortBtn').addEventListener('click', async () => {
-    const b = $('shortBtn'), note = $('shortNote'); b.disabled = true; b.textContent = 'Making it…';
-    try {
-      const u = await shorten($('linkOut').value);
-      $('shortOut').value = u; $('shortRow').hidden = false; b.hidden = true;
-      note.textContent = 'Share this short link. It opens the same card.'; note.hidden = false;
-      $('shortOut').focus();
-    } catch (e) {
-      note.textContent = e && e.message === 'long' ? 'Your card is too big for a short link. Share the long link instead.' : 'Couldn’t make a short link right now. Share the long link instead.';
-      note.hidden = false; b.textContent = '✂️ Make a short link'; b.disabled = false;
-    }
-  });
-  $('shortCopy').addEventListener('click', async () => {
-    const t = $('shortOut'); let ok = false;
-    try { await navigator.clipboard.writeText(t.value); ok = true; }
-    catch (e) { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch (e2) {} }
-    $('shortCopy').textContent = ok ? 'Copied!' : 'Ctrl+C';
-  });
   if (CONFIG.HUB_URL) $('hubLink').href = CONFIG.HUB_URL; else $('hubLink').hidden = true;
 }
 let prev = null;
