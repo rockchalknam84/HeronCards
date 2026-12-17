@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heron Cards | VRMS Leadership</title>
+<style>
+  :root{--navy:#0b2545;--navy2:#13315c;--orange:#f26b1d;--cream:#fff8ef;--ink:#1d2433}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;background:var(--navy);color:var(--ink);min-height:100vh}
+  header{color:#fff;text-align:center;padding:22px 16px 8px}
+  header h1{margin:0;font-size:2rem;letter-spacing:1px}
+  header h1 span{color:var(--orange)}
+  header p{margin:6px 0 0;opacity:.85}
+  .wrap{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;padding:20px;max-width:1150px;margin:0 auto}
+  .panel{background:#fff;border-radius:16px;padding:20px;width:380px;max-width:100%;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+  .panel h2{margin:0 0 12px;font-size:1.15rem;color:var(--navy)}
+  label{display:block;font-weight:600;font-size:.9rem;margin:12px 0 5px;color:var(--navy2)}
+  input,textarea,select{width:100%;padding:10px;border:2px solid #d6dbe6;border-radius:10px;font-size:1rem;font-family:inherit}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--orange)}
+  textarea{resize:vertical;min-height:110px}
+  .count{font-size:.75rem;text-align:right;color:#778}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:2px solid #d6dbe6;background:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;font-size:.88rem;font-weight:600}
+  .chip.on{background:var(--orange);border-color:var(--orange);color:#fff}
+  .starters{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+  .starters button{text-align:left;background:#f3f5fa;border:none;border-radius:8px;padding:7px 10px;cursor:pointer;font-size:.82rem}
+  .starters button:hover{background:#ffe6d6}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .btn{flex:1;min-width:120px;border:none;border-radius:10px;padding:12px;font-size:1rem;font-weight:700;cursor:pointer;background:var(--navy);color:#fff}
+  .btn.alt{background:var(--orange)}
+  .btn:hover{filter:brightness(1.12)}
+  #linkBox{display:none;margin-top:12px;background:#fff4ec;border:2px dashed var(--orange);border-radius:10px;padding:10px;font-size:.8rem;word-break:break-all}
+  .stage{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .hint{color:#fff;opacity:.8;font-size:.9rem}
+  .card3d{width:420px;max-width:92vw;aspect-ratio:5/7;perspective:1400px;cursor:pointer}
+  .inner{position:relative;width:100%;height:100%;transition:transform .8s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
+  .card3d.flipped .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px;text-align:center}
+  .back{transform:rotateY(180deg);background:var(--cream);justify-content:flex-start}
+  .front .title{font-size:2.1rem;font-weight:800;line-height:1.1;margin-top:8px;z-index:2}
+  .front .sub{font-size:1rem;margin-top:8px;opacity:.9;z-index:2}
+  .front svg.heron{width:62%;z-index:2}
+  .badge{display:inline-block;margin-top:14px;padding:6px 14px;border-radius:999px;font-weight:700;font-size:.85rem;z-index:2}
+  .back .to{font-size:1.4rem;font-weight:700;color:var(--navy);margin:6px 0 14px;align-self:flex-start}
+  .back .msg{font-size:1.15rem;line-height:1.5;white-space:pre-wrap;text-align:left;align-self:stretch;flex:1;overflow:hidden;font-family:"Segoe Print","Comic Sans MS","Bradley Hand",cursive}
+  .back .from{align-self:flex-end;font-size:1.15rem;font-weight:700;color:var(--navy);margin-top:10px}
+  .back .foot{margin-top:14px;font-size:.75rem;color:#889;letter-spacing:1px;text-transform:uppercase}
+  .back .trait{position:absolute;top:16px;right:16px;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--orange);color:#fff}
+  /* themes */
+  .t-snow{background:linear-gradient(170deg,#13315c,#0b2545 70%);color:#fff}
+  .t-snow .badge{background:#fff;color:var(--navy)}
+  .t-glow{background:radial-gradient(circle at 50% 35%,#ffd28a,#f26b1d 60%,#b8430a);color:#fff}
+  .t-glow .badge{background:var(--navy);color:#fff}
+  .t-belong{background:#fff8ef;color:var(--navy)}
+  .t-belong .badge{background:var(--orange);color:#fff}
+  .t-belong::before{content:"";position:absolute;inset:12px;border:4px solid var(--orange);border-radius:12px}
+  .t-kind{background:linear-gradient(160deg,#2e8b74,#14524a);color:#fff}
+  .t-kind .badge{background:#ffe08a;color:#14524a}
+  .flake{position:absolute;color:#fff;opacity:.8;animation:fall linear infinite;z-index:1;pointer-events:none}
+  @keyframes fall{from{transform:translateY(-30px)}to{transform:translateY(720px)}}
+  .heart{position:absolute;font-size:1.3rem;opacity:.25;z-index:1}
+  .viewer .panel{display:none}
+  #makeOwn{display:none}
+  .viewer #makeOwn{display:inline-block}
+  @media print{
+    body{background:#fff}
+    header,.panel,.hint,.stage .btn{display:none!important}
+    .card3d{perspective:none;width:5in;cursor:default}
+    .inner{transform:none!important}
+    .face{position:relative;box-shadow:none;border:1px solid #ccc;height:7in;page-break-after:always;backface-visibility:visible}
+    .back{transform:none}
+    .flake{display:none}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>HERON <span>CARDS</span></h1>
+  <p>VRMS Leadership &middot; At View Ridge, every Heron belongs.</p>
+</header>
+
+<div class="wrap" id="app">
+  <div class="panel">
+    <h2>1. Design your card</h2>
+    <label>Card style</label>
+    <div class="chips" id="themes"></div>
+
+    <label>Front headline</label>
+    <select id="headline">
+      <option>Happy Holidays!</option>
+      <option>Thank You!</option>
+      <option>Every Heron Belongs</option>
+      <option>You Make VRMS Better</option>
+      <option>Glad You're Here</option>
+      <option>You've Got This!</option>
+      <option>Season's Greetings</option>
+    </select>
+
+    <label>CharacterStrong trait you're celebrating</label>
+    <div class="chips" id="traits"></div>
+
+    <h2 style="margin-top:20px">2. Write it</h2>
+    <label for="to">To</label>
+    <input id="to" maxlength="40" placeholder="Mr. Smith, the lunch crew, my friend Ava...">
+    <label for="msg">Your message</label>
+    <textarea id="msg" maxlength="400" placeholder="Be specific! What did they do, and how did it help you?"></textarea>
+    <div class="count"><span id="cnt">0</span>/400</div>
+    <div class="starters" id="starters"></div>
+    <label for="from">From</label>
+    <input id="from" maxlength="40" placeholder="Your first name">
+
+    <div class="btns">
+      <button class="btn" id="flipBtn">Flip card</button>
+      <button class="btn alt" id="shareBtn">Get share link</button>
+      <button class="btn" id="printBtn">Print / PDF</button>
+    </div>
+    <div id="linkBox"></div>
+  </div>
+
+  <div class="stage">
+    <div class="hint" id="hint">Click the card to flip it</div>
+    <div class="card3d" id="card">
+      <div class="inner">
+        <div class="face front" id="front"></div>
+        <div class="face back" id="back"></div>
+      </div>
+    </div>
+    <a class="btn alt" id="makeOwn" href="./">Make your own card</a>
+  </div>
+</div>
+
+<script>
+const THEMES={snow:"Snowy Heron",glow:"Gratitude Glow",belong:"Every Heron Belongs",kind:"Kindness Wave"};
+const TRAITS=["Gratitude","Kindness","Respect","Humility","Patience","Honesty","Courage","Responsibility","Perseverance","Self-Control"];
+const STARTERS=[
+  "Thank you for ___. It helped me ___.",
+  "I noticed when you ___, and it made a difference because ___.",
+  "You showed ___ when you ___. I want to be more like that.",
+  "Our school is better because you ___."
+];
+const state={theme:"snow",headline:"Happy Holidays!",trait:"Gratitude",to:"",msg:"",from:""};
+const $=id=>document.getElementById(id);
+
+const HERON=c=>`<svg class="heron" viewBox="0 0 200 200" aria-hidden="true">
+  <g fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 150 L90 192 M108 150 L116 192"/>
+  </g>
+  <ellipse cx="102" cy="128" rx="40" ry="24" fill="${c}"/>
+  <path d="M132 122 Q160 132 172 150 Q150 140 128 140Z" fill="${c}" opacity=".85"/>
+  <path d="M74 122 C60 96 66 70 84 54" fill="none" stroke="${c}" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="90" cy="48" r="13" fill="${c}"/>
+  <path d="M100 46 L146 40 L100 54Z" fill="#f26b1d"/>
+  <path d="M84 40 Q70 30 58 34" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="93" cy="45" r="2.6" fill="#0b2545"/>
+</svg>`;
+
+function chips(el,items,key,labels){
+  el.innerHTML="";
+  items.forEach(k=>{
+    const b=document.createElement("button");
+    b.className="chip"+(state[key]===k?" on":"");
+    b.textContent=labels?labels[k]:k;
+    b.onclick=()=>{state[key]=k;chips(el,items,key,labels);render();};
+    el.appendChild(b);
+  });
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+function render(){
+  const t=THEMES[state.theme]?state.theme:"snow";
+  const f=$("front");
+  f.className="face front t-"+t;
+  const heronColor=t==="belong"?"#0b2545":"#ffffff";
+  let deco="";
+  if(t==="snow"){for(let i=0;i<22;i++){deco+=`<span class="flake" style="left:${Math.random()*100}%;top:${-Math.random()*100}%;font-size:${8+Math.random()*12}px;animation-duration:${5+Math.random()*7}s;animation-delay:${-Math.random()*8}s">&#10052;</span>`;}}
+  if(t==="glow"||t==="kind"){for(let i=0;i<10;i++){deco+=`<span class="heart" style="left:${Math.random()*90}%;top:${Math.random()*90}%">${t==="glow"?"&#10022;":"&#9829;"}</span>`;}}
+  f.innerHTML=deco+HERON(heronColor)+
+    `<div class="title">${esc(state.headline)}</div>`+
+    `<div class="sub">${state.to?"For "+esc(state.to):"A Heron Card"}</div>`+
+    `<div class="badge">${esc(state.trait)}</div>`;
+  $("back").innerHTML=
+    `<div class="trait">${esc(state.trait)}</div>`+
+    `<div class="to">Dear ${esc(state.to||"___")},</div>`+
+    `<div class="msg">${esc(state.msg||"Your message will show up here.")}</div>`+
+    `<div class="from">From, ${esc(state.from||"___")}</div>`+
+    `<div class="foot">View Ridge Leadership &middot; Every Heron Belongs</div>`;
+  $("cnt").textContent=state.msg.length;
+}
+
+// share links: #c= base64url(JSON)
+function encode(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function decode(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return JSON.parse(decodeURIComponent(escape(atob(s))));}
+
+function loadFromHash(){
+  const m=location.hash.match(/[#&]c=([^&]+)/);
+  if(!m)return false;
+  try{
+    const d=decode(m[1]);
+    ["theme","headline","trait","to","msg","from"].forEach(k=>{if(typeof d[k]==="string")state[k]=d[k].slice(0,k==="msg"?400:60);});
+    return true;
+  }catch(e){return false;}
+}
+
+function init(){
+  const viewing=loadFromHash();
+  chips($("themes"),Object.keys(THEMES),"theme",THEMES);
+  chips($("traits"),TRAITS,"trait");
+  $("headline").value=state.headline;
+  $("headline").onchange=e=>{state.headline=e.target.value;render();};
+  ["to","msg","from"].forEach(k=>{$(k).value=state[k];$(k).oninput=e=>{state[k]=e.target.value;render();};});
+  STARTERS.forEach(s=>{const b=document.createElement("button");b.textContent=s;b.onclick=()=>{$("msg").value=state.msg=(state.msg?state.msg+" ":"")+s;render();$("msg").focus();};$("starters").appendChild(b);});
+  $("card").onclick=()=>$("card").classList.toggle("flipped");
+  $("flipBtn").onclick=()=>$("card").classList.toggle("flipped");
+  $("printBtn").onclick=()=>window.print();
+  $("shareBtn").onclick=async()=>{
+    if(!state.to.trim()||!state.msg.trim()||!state.from.trim()){alert("Fill in To, your message, and From first.");return;}
+    const url=location.href.split("#")[0]+"#c="+encode(state);
+    const box=$("linkBox");box.style.display="block";
+    try{await navigator.clipboard.writeText(url);box.innerHTML="<b>Copied!</b> Paste this link in your Google Classroom assignment:<br>"+esc(url);}
+    catch(e){box.innerHTML="Copy this link:<br>"+esc(url);}
+  };
+  if(viewing){document.body.classList.add("viewer");$("hint").textContent="You got a Heron Card! Click it to open.";}
+  render();
+}
+init();
+</script>
+</body>
+</html>
