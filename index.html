@@ -1341,7 +1341,7 @@ function move(dx, dy) {
 }
 
 
-/* ----- Chasers: enemies that move toward the player ----- */
+/* ----- Chasers: enemies that move toward the player (in Explore rooms they find their way around walls) ----- */
 const FOE_WAIT = 1, FOE_STEP = 0.55, FOE_FLY = 3, FOE_FLY_RUSH = 2.2; // Jump chasers: 3 tiles a second (player runs 5.5)
 let foes = [];
 function makeFoes() {
@@ -1384,6 +1384,9 @@ function stepFoes(dt) {
       f.wait = FOE_STEP;
       const dx = px - f.tx, dy = py - f.ty;
       const tries = Math.abs(dx) >= Math.abs(dy) ? [[Math.sign(dx), 0], [0, Math.sign(dy)]] : [[0, Math.sign(dy)], [Math.sign(dx), 0]];
+      // Find the shortest way around the walls to the player. If another Chaser blocks that step, try heading straight at them instead.
+      const r = petPath(f.tx, f.ty, new Set([py * P.cols + px]));
+      if (r) { const sx = r.step % P.cols; tries.unshift([sx - f.tx, (r.step - sx) / P.cols - f.ty]); }
       for (const [mx, my] of tries) {
         if (!mx && !my) continue;
         if (foeOpen(f.tx + mx, f.ty + my, f)) { f.tx += mx; f.ty += my; if (mx) f.face = mx; break; }
