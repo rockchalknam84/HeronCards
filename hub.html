@@ -21,12 +21,13 @@ header p{color:#a9b6c8;margin:8px 0 0}
 #filters button{border:1px solid rgba(255,255,255,.3);background:none;color:var(--cream);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
 #filters button.on{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;padding:20px;max-width:1200px;margin:0 auto}
-.card{background:var(--cream);color:var(--ink);border-radius:16px;padding:18px 16px;text-decoration:none;display:grid;gap:6px;justify-items:center;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.25);transition:transform .12s}
+.card{--cv:#c5362b;background-image:radial-gradient(circle at 18% 30%,rgba(255,255,255,.25) 0 3px,transparent 4px),radial-gradient(circle at 70% 62%,rgba(255,255,255,.18) 0 2px,transparent 3px),linear-gradient(var(--cv) 0 92px,var(--cream) 92px);background-size:34px 92px,26px 92px,100% 100%;background-repeat:repeat-x,repeat-x,no-repeat;color:var(--ink);border-radius:16px;padding:18px 16px;text-decoration:none;display:grid;gap:6px;justify-items:center;text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.25);transition:transform .12s}
 .card:hover,.card:focus-visible{transform:translateY(-4px);outline:3px solid var(--gold)}
 .card .em{font:48px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .card h2{margin:0;font-size:17px;line-height:1.2;overflow-wrap:anywhere}
 .card .by{margin:0;font-size:13px;color:var(--soft)}
-.card .go{margin-top:6px;background:var(--red);color:#fff;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700}
+.card .em{margin-bottom:18px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+.card .go{margin-top:6px;background:var(--cv);color:#fff;border-radius:999px;padding:5px 14px;font-size:13px;font-weight:700}
 #cards .phead{grid-column:1/-1;margin:12px 0 -4px;font-size:18px;color:var(--gold);border-bottom:1px solid rgba(255,255,255,.15);padding-bottom:6px}
 #msg{text-align:center;color:#a9b6c8;padding:30px 20px}
 footer{text-align:center;padding:10px 20px 30px;font-size:13px}
@@ -157,16 +158,26 @@ async function load() {
   let filter = lqHub ? 'lq' : (location.hash.match(/^#p(\w+)$/) || [])[1] || '';
   if (filter && filter !== 'lq' && !periods.includes(filter)) filter = '';
   const tile = i => {
-    const a = document.createElement('a'); a.className = 'card'; a.href = makerUrl.replace(/index\.html$/, '') + (i.kind === 'lq' ? 'leadership.html' : '') + '#c=' + i.code; a.target = '_blank'; a.rel = 'noopener';
+    const a = document.createElement('a'); a.className = 'card'; a.style.setProperty('--cv', coverFor(i.code)); a.href = makerUrl.replace(/index\.html$/, '') + (i.kind === 'lq' ? 'leadership.html' : '') + '#c=' + i.code; a.target = '_blank'; a.rel = 'noopener';
     const em = document.createElement('div'); em.className = 'em'; em.textContent = i.avatar;
     const h = document.createElement('h2'); h.textContent = i.title;
     const by = document.createElement('p'); by.className = 'by'; by.textContent = [i.by && 'by ' + i.by, i.period && 'Period ' + i.period].filter(Boolean).join(' · ');
     const go = document.createElement('span'); go.className = 'go'; go.textContent = 'Play ▶';
     a.append(em, h, by, go); return a;
   };
+  // Random cover color for each card. Picked from the card's own code, so a card keeps
+  // its color every time the hub loads, and two cards side by side never match.
+  const COVERS = ['#c5362b','#2f7d4f','#2f63b0','#6b46a8','#1f7f86','#c8641c','#b8407a','#3d8f2f','#8a5a2b','#4b5bd1','#a83250','#0f7a6a'];
+  let lastCover = '';
+  const coverFor = code => {
+    let h = 0; for (let k = 0; k < code.length; k++) h = (h * 31 + code.charCodeAt(k)) >>> 0;
+    let c = COVERS[h % COVERS.length];
+    if (c === lastCover) c = COVERS[(h + 1 + (h >>> 8) % (COVERS.length - 1)) % COVERS.length];
+    return (lastCover = c);
+  };
   const secHead = text => { const h = document.createElement('h3'); h.className = 'phead'; h.textContent = text; return h; };
   const draw = () => {
-    const box = $('cards'); box.textContent = '';
+    const box = $('cards'); box.textContent = ''; lastCover = '';
     const teach = cards.filter(i => !i.period);
     if (filter === 'lq') {
       quests.forEach(i => box.appendChild(tile(i)));
