@@ -378,6 +378,9 @@ function paintCover(els, cv) {
 }
 /* ===== Game data ===== */
 const H = 8, XW = 10, SW = 40, MAXR = 4, KEY = 'heroncards.draft.v2', BKEY = 'heroncards.beaten.v2';
+/* TEMP (Dec 18 2026): room types listed here can be shared without beating them in Test play.
+   'k' = Rhythm. To turn the beat-it rule back on, change this to: const SKIP_BEAT = []; */
+const SKIP_BEAT = ['k'];
 const SETS = {
   a: ['🐧','⛄','🦌','🧝','🐻','🦊','🐱','🐶','🦉','🤖','🐦','🎅','gingy','grump','sweater','🐻‍❄️','🐇','🦭','🐿️'],
   b: ['🟩','🟫','⬜','🟦','🟪','🧱','🎄','🌲','🏠','📦','gbwall','candy','🧊'],
@@ -739,7 +742,7 @@ function checkRoom(room, idx) {
   }
   if (room.m === 'k') k.door = true;
   if (room.m === 'x') k.ok = k.door && k.doorOk && k.gifts === k.giftsOk && k.ask === k.askOk && !k.askBlank;
-  else { k.beaten = beaten[idx] === JSON.stringify(room); k.ok = k.door && k.beaten && !k.askBlank; }
+  else { k.beaten = SKIP_BEAT.includes(room.m) || beaten[idx] === JSON.stringify(room); k.ok = k.door && k.beaten && !k.askBlank; }
   return k;
 }
 
@@ -951,6 +954,7 @@ function renderChecks() {
     else if (k.keys && !k.locks) add('You hid a key, but there is no locked door yet.', 'todo');
   }
   else if (k.askBlank) add(k.askBlank + ' Choice character' + s(k.askBlank) + ' need' + (k.askBlank > 1 ? '' : 's') + ' a question, 2 answers, and the right answer picked.', 'bad');
+  else if (k.beaten && SKIP_BEAT.includes(k.m) && !beaten[cur]) add('Beat-it rule is off for this room type right now. It’s ready to share.');
   else if (k.beaten) add('You beat this room. It’s ready to share.');
   else add('Maker’s rule: beat this room yourself in Test play before you can share it.', 'bad');
   if (k.quiet) add(k.quiet + ' character' + (k.quiet > 1 ? 's have' : ' has') + ' nothing to say yet. Click them with the Character tool.', 'todo');
