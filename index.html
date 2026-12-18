@@ -68,8 +68,8 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .roomtop p b{color:var(--red)}
 .rbox{background:var(--cream);color:var(--ink);padding:4px 14px 14px;border-radius:0 0 16px 16px}
 .rbox .help{min-height:0;margin:12px 0 0}
-.glrow{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px}
-.glrow input{flex:1;min-width:0}
+.glrow{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:8px;font-size:14px}
+.glrow input{flex:1 1 140px;min-width:0}
 .glrow b{min-width:9em}
 #rChest{display:block;width:100%;box-sizing:border-box;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
@@ -77,6 +77,10 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .seg button small{display:block;font-weight:400;font-size:12px}
 .seg button.on{background:var(--ink);border-color:var(--ink);color:var(--cream)}
 #rcan{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:2}
+#mcan{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:4}
+#mcan[hidden]{display:none}
+.cell[data-mu]{position:relative}
+.cell[data-mu]::before{content:'🎵';position:absolute;right:1px;top:1px;font-size:.5em;line-height:1;background:rgba(255,255,255,.9);border-radius:4px;padding:1px}
 .gridwrap{background:var(--cream);padding:0 12px 12px;border-radius:0 0 16px 16px}
 .scroller{overflow-x:auto;border-radius:10px}
 .grid{display:grid;grid-template-rows:repeat(8,1fr);width:100%;background:var(--floor,#1b2a4a);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -275,6 +279,11 @@ button .spr{margin:auto}
       <div class="picks" id="crateIn"></div>
       <p class="help" id="crateNote"></p>
     </div>
+    <div id="tuneBox" hidden>
+      <div class="lbl">How does it open?</div><div class="seg" id="tuneHow"></div>
+      <div class="glrow" id="tuneRow"><label for="tunePct">Notes to hit:</label><input type="range" id="tunePct" min="10" max="100" step="5"><b id="tuneNum"></b></div>
+      <p class="help" id="tuneNote"></p>
+    </div>
     <h2><i>3</i> Test and share</h2>
     <button class="big" id="testBtn" type="button">▶ Test play this room</button>
     <button class="big red" id="linkBtn" type="button">Get my card link</button>
@@ -299,7 +308,7 @@ button .spr{margin:auto}
     </div>
   </div>
   <div id="pstage">
-    <div class="view" id="pview"><div id="pworld"><div class="grid" id="pgrid" aria-label="Game"></div><div id="pme"></div></div><canvas id="rcan" hidden aria-label="Rhythm game: press D F J K or tap the lanes"></canvas></div>
+    <div class="view" id="pview"><div id="pworld"><div class="grid" id="pgrid" aria-label="Game"></div><div id="pme"></div></div><canvas id="rcan" hidden aria-label="Rhythm game: press D F J K or tap the lanes"></canvas><canvas id="mcan" hidden aria-label="Music lock: press D F J K or tap the lanes"></canvas></div>
     <div id="bubble" hidden><span id="bwho"></span><p id="btext"></p></div>
     <div class="choice" id="choice" hidden role="dialog" aria-label="Choose an answer"><div class="q"><span class="who" id="cwho"></span><p id="cq"></p></div><div class="ans" id="cans"></div><small>Click an answer or press 1, 2, or 3.</small></div>
     <div class="dialog" id="dialog" hidden><span class="who" id="dwho"></span><div><p id="dtext"></p><small>Press any key or tap to continue</small></div></div>
@@ -523,8 +532,8 @@ const TOOLS = [
   ['e', 'Chaser', 'An enemy that chases the player. If it catches them, they go back to the start of the room.'],
   ['p', 'Pet', 'A loyal friend who hunts down Chasers and zaps them. When the room is clear, it follows the player around. Up to 3 per room.'],
   ['g', 'Gift', 'Explore and Jump rooms: collect them all to unlock the door. Rush rooms: bonus.'],
-  ['c', 'Mystery crate', 'Players bump it to open it. In Jump rooms it is solid: run into it or bonk it from below to open it, or stand on it. Click a crate to choose what is inside: a key, or a surprise enemy!'],
-  ['l', 'Locked door', 'Blocks the way until the player brings a key. Each key opens one locked door. Hide keys in Mystery crates. Up to 6 per room.'],
+  ['c', 'Mystery crate', 'Players bump it to open it. In Jump rooms it is solid: run into it or bonk it from below to open it, or stand on it. Click a crate to choose what is inside: a key, or a surprise enemy! You can also make it a 🎵 music lock.'],
+  ['l', 'Locked door', 'Blocks the way until the player brings a key. Each key opens one locked door. Hide keys in Mystery crates. Click a locked door to make it a 🎵 music lock instead. Up to 6 per room.'],
   ['t', 'Character', 'Holds a message for the player. Click one to edit what it says.'],
   ['q', 'Choice', 'A character who asks a question with 2 or 3 answers. The door stays locked until the player picks the right one. Click one to write it.'],
   ['r', 'Art', 'Decoration. Players pass right through it. The last 4 are secret walls: they look solid, but players walk through. Great for hidden passages!'],
@@ -536,6 +545,7 @@ const TOOLS = [
 /* Mystery crates, locked doors, Choices, and Pets work in Explore and Jump rooms. */
 const XONLY = ['c', 'l', 'q', 'p'], KEYG = '🗝️', MAXLOCK = 6, MAXPET = 3;
 const xjRoom = m => m === 'x' || m === 'j';
+const okPct = n => Number.isInteger(n) && n >= 10 && n <= 100;
 const $ = id => document.getElementById(id);
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -586,8 +596,8 @@ function sanitize(o) {
       else if (xjRoom(m) && ty === 'q' && SETS.q.includes(v[1])) room.c[i] = ['q', v[1], str(v[2], 140),
         [0, 1, 2].map(j => { const a = Array.isArray(v[3]) && Array.isArray(v[3][j]) ? v[3][j] : []; return [str(a[0], 60), str(a[1], 120)]; }),
         [0, 1, 2].includes(v[4]) ? v[4] : 0];
-      else if (xjRoom(m) && ty === 'c' && SETS.c.includes(v[1])) room.c[i] = ['c', v[1], v[2] === KEYG || SETS.e.includes(v[2]) ? v[2] : KEYG];
-      else if (xjRoom(m) && ty === 'l' && SETS.l.includes(v[1]) && locks < MAXLOCK) { room.c[i] = ['l', v[1]]; locks++; }
+      else if (xjRoom(m) && ty === 'c' && SETS.c.includes(v[1])) { room.c[i] = ['c', v[1], v[2] === KEYG || SETS.e.includes(v[2]) ? v[2] : KEYG]; if (okPct(v[3])) room.c[i].push(v[3]); }
+      else if (xjRoom(m) && ty === 'l' && SETS.l.includes(v[1]) && locks < MAXLOCK) { room.c[i] = ['l', v[1]]; if (okPct(v[2])) room.c[i].push(v[2]); locks++; }
       else if (xjRoom(m) && ty === 'p' && SETS.p.includes(v[1]) && pets < MAXPET) { room.c[i] = ['p', v[1]]; pets++; }
     }
     card.r.push(room);
@@ -693,7 +703,7 @@ function checkRoom(room, idx) {
   let seen = new Set([room.s]);
   if (room.m === 'x') {
     // Try every order of opening locked doors (at most 6, so this stays tiny) and keep the best way through.
-    const locks = Object.keys(room.c).filter(i => room.c[i][0] === 'l').map(Number);
+    const locks = Object.keys(room.c).filter(i => room.c[i][0] === 'l' && !room.c[i][2]).map(Number);
     const ones = m => { let c = 0; for (; m; m >>= 1) c += m & 1; return c; };
     const reach = mask => {
       const sn = new Set([room.s]), q = [room.s], adj = new Set(); let door = false, keys = 0;
@@ -701,7 +711,7 @@ function checkRoom(room, idx) {
         if (sn.has(n)) continue;
         const it = room.c[n];
         if (it && it[0] === 'd') { door = true; continue; }
-        if (it && it[0] === 'l' && !(mask >> locks.indexOf(n) & 1)) { adj.add(locks.indexOf(n)); continue; }
+        if (it && it[0] === 'l' && !it[2] && !(mask >> locks.indexOf(n) & 1)) { adj.add(locks.indexOf(n)); continue; }
         if (it && (it[0] === 'b' || it[0] === 't' || it[0] === 'h' || it[0] === 'q')) continue;
         sn.add(n); q.push(n);
       }
@@ -850,6 +860,7 @@ function renderEditor() {
     // Editor only: a tiny badge shows what is hiding in each crate.
     const it = room.c[i];
     if (it && it[0] === 'c') c.dataset.in = it[2] === KEYG ? KEYG : '😈'; else delete c.dataset.in;
+    if (it && tunePct(it)) c.dataset.mu = '1'; else delete c.dataset.mu;
     c.className = cls + (i === room.s ? ' start' : '') + (i === sel ? ' sel' : '');
   });
   fitGrid(g);
@@ -893,6 +904,20 @@ function renderEditor() {
     document.querySelectorAll('#choiceBox .chR').forEach(el => { const a = asker[3][+el.dataset.n][1]; if (el.value !== a) el.value = a; });
     document.querySelectorAll('#choiceBox input[type=radio]').forEach(el => { el.checked = +el.value === asker[4]; el.closest('.chrow').classList.toggle('right', el.checked); });
   }
+  const tun = sel >= 0 && room.c[sel] && (room.c[sel][0] === 'c' || room.c[sel][0] === 'l') ? room.c[sel] : null;
+  $('tuneBox').hidden = !tun;
+  if (tun) {
+    const at = tun[0] === 'c' ? 3 : 2, pct = tunePct(tun), how = $('tuneHow'); how.textContent = '';
+    [[0, tun[0] === 'c' ? 'Bump to open' : 'Needs a key', tun[0] === 'c' ? 'opens right away' : 'uses up one key'], [1, '🎵 Music lock', 'play a quick tune to open']].forEach(([v, name, sub]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+      const sm = document.createElement('small'); sm.textContent = sub; b.appendChild(sm);
+      if (!!pct === !!v) b.classList.add('on');
+      b.addEventListener('click', () => { if (v) tun[at] = tun[at] || 70; else tun.length = at; save(); renderEditor(); });
+      how.appendChild(b);
+    });
+    $('tuneRow').hidden = !pct; $('tunePct').value = pct || 70; tuneLabel(pct);
+    $('tuneNote').textContent = pct ? 'Players bump it, then play a 10-second tune with D F J K (or tap). Hit enough notes and it opens.' + (tun[0] === 'l' ? ' No key needed.' : ' Then they get what is inside.') : '';
+  }
   const crate = sel >= 0 && room.c[sel] && room.c[sel][0] === 'c' ? room.c[sel] : null;
   $('crateBox').hidden = !crate;
   if (crate) {
@@ -910,6 +935,7 @@ function goalLabel(room) {
 }
 /* Keep optional Rhythm fields in one order, so a beaten room still matches after the page reloads. */
 function rkOrder(room) { for (const f of ['pc', 'tp', 'ch']) if (room[f] !== undefined) { const v = room[f]; delete room[f]; room[f] = v; } }
+function tuneLabel(pct) { $('tuneNum').textContent = pct + '% · hit ' + tuneNeed(pct) + ' of ' + MINI_N + ' notes'; }
 function renderChecks() {
   const ul = $('checks'); ul.textContent = '';
   const add = (text, cls) => { const li = document.createElement('li'); li.textContent = text; if (cls) li.className = cls; ul.appendChild(li); };
@@ -952,6 +978,7 @@ function paint(i, first) {
     if (it && it[0] === 'c') { sel = i; pick.c = it[1]; renderEditor(); return; }
     room.c[i] = ['c', pick.c, pick.ci]; sel = i; save(); renderEditor(); return;
   }
+  else if (tool === 'l' && first && it && it[0] === 'l') { sel = i; pick.l = it[1]; renderEditor(); return; }
   else if (tool === 'l' && !(it && it[0] === 'l') && Object.values(room.c).filter(v => v[0] === 'l').length >= MAXLOCK) return;
   else if (tool === 'p' && !(it && it[0] === 'p') && Object.values(room.c).filter(v => v[0] === 'p').length >= MAXPET) return;
   else if (tool === 'q') {
@@ -1005,6 +1032,12 @@ function initEditor() {
   $('rGoalAny').addEventListener('change', () => renderEditor());
   $('rChest').addEventListener('input', e => { const room = card.r[cur]; if (room.m !== 'k') return; const v = str(e.target.value, 140); if (v.trim()) room.ch = v; else delete room.ch; rkOrder(room); save(); });
   $('rChest').addEventListener('change', () => renderEditor());
+  $('tunePct').addEventListener('input', e => {
+    const it = card.r[cur].c[sel]; if (!it || !tunePct(it)) return;
+    const v = Math.max(10, Math.min(100, Math.round(+e.target.value) || 70));
+    it[it[0] === 'c' ? 3 : 2] = v; save(); tuneLabel(v);
+  });
+  $('tunePct').addEventListener('change', () => renderEditor());
   $('rPrev').addEventListener('click', () => {
     if (prev && !prev.paused) return stopPreview();
     prev = prev || new Audio(); prev.volume = 0.45; prev.src = trackUrl(card.r[cur].sg);
@@ -1219,6 +1252,7 @@ function enterRoom(i, instant) {
 }
 function resetRoom() {
   const room = P.card.r[P.room];
+  if (MG.on) { miniStop(); P.talking = false; }
   P.got -= P.roomGot; P.roomGot = 0; P.items = Object.assign({}, room.c); P.pos = room.s; P.keys = 0;
   makeFoes();
   S.x = room.s % P.cols + (1 - PW) / 2; S.y = Math.floor(room.s / P.cols) + 1 - PH - 0.001;
@@ -1236,6 +1270,7 @@ function draw() {
   cells.forEach((c, i) => {
     const me = P.mode === 'x' && i === P.pos;
     c.className = paintCell(c, P.items[i], me ? P.card.a : '', locked) + (me ? ' me' : '');
+    if (!me && P.items[i] && tunePct(P.items[i])) c.dataset.mu = '1'; else delete c.dataset.mu;
   });
   $('pgifts').textContent = '🎁 ' + P.got + '/' + P.total; $('pgifts').hidden = !P.total;
   $('pkeys').textContent = KEYG + ' ' + P.keys; $('pkeys').hidden = !P.keys;
@@ -1245,6 +1280,7 @@ function talk(who, text) {
   P.talking = true; glyph($('dwho'), who); $('dtext').textContent = text; $('dialog').hidden = false; beep([330], 0.07);
 }
 function closeTalk() {
+  if (MG.on) return;
   // A Rhythm treasure chest moves on to the next room once its message is closed (not by a stray note press).
   if (P.chestGo && performance.now() - P.chestGo < 600) return;
   P.talking = false; $('dialog').hidden = true;
@@ -1338,10 +1374,106 @@ function finish() {
   $('againBtn').focus();
 }
 
+/* ----- Music locks: a quick key-tap tune (about 10 seconds). Hit enough notes to open a crate or locked door. ----- */
+const MINI_N = 14, MINI_FALL = 1.4;
+const MG = { on: false };
+const tunePct = it => it[0] === 'c' ? it[3] || 0 : it[0] === 'l' ? it[2] || 0 : 0;
+const tuneNeed = pct => Math.max(1, Math.ceil(MINI_N * pct / 100));
+function miniStart(i, it) {
+  if (MG.on) return;
+  const notes = []; let t = 2.0; // a short count-in first
+  for (let k = 0; k < MINI_N; k++) { notes.push({ t, lane: (k * 3 + (k >> 2) + i) % 4, done: 0 }); t += k % 4 === 3 ? 0.85 : 0.55; }
+  Object.assign(MG, { on: true, i, it, notes, need: tuneNeed(tunePct(it)), hit: 0, t0: performance.now(), state: 'play', endAt: 0, fb: [], flash: [0, 0, 0, 0] });
+  P.talking = true; S.l = S.r = S.j = 0; S.dirty = true; $('bubble').hidden = true;
+  $('mcan').hidden = false; beep([523, 659], 0.06);
+  say('🎵 Music lock! Press D F J K (or tap the lanes) when a note reaches the line. Hit ' + MG.need + ' of ' + MINI_N + ' to open it.');
+  requestAnimationFrame(miniFrame);
+}
+const miniNow = () => (performance.now() - MG.t0) / 1000;
+function miniPress(lane) {
+  if (!MG.on || MG.state !== 'play' || lane < 0 || lane > 3) return;
+  const t = miniNow(); MG.flash[lane] = 1;
+  const n = MG.notes.find(n => !n.done && n.lane === lane && Math.abs(n.t - t) <= GOOD);
+  if (!n) return;
+  n.done = 1; MG.hit++; beep([[523, 587, 659, 784][lane]], 0.06);
+  MG.fb.push({ lane, text: Math.abs(n.t - t) <= PERFECT ? 'Perfect!' : 'Good', col: Math.abs(n.t - t) <= PERFECT ? '#ffd75e' : '#ffffff', at: performance.now() });
+  if (MG.hit >= MG.need) { MG.state = 'win'; MG.endAt = performance.now(); beep([523, 659, 784], 0.09); }
+}
+function miniStop() { MG.on = false; $('mcan').hidden = true; }
+function miniClose() {
+  const { i, it, state } = MG;
+  miniStop(); P.talking = false;
+  if (P.items[i] !== it) return draw();
+  if (state === 'win') {
+    if (it[0] === 'c') openCrate(i, it);
+    else { delete P.items[i]; say('🎵 You played the tune. Unlocked!'); }
+  } else say('The lock stayed shut. You hit ' + MG.hit + ' of ' + MG.need + '. Bump it to try again.');
+  draw();
+}
+function miniFrame() {
+  if (!MG.on) return;
+  if (!P.on || $('player').hidden) return miniStop();
+  const cv = $('mcan'), w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) { requestAnimationFrame(miniFrame); return; }
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const t = miniNow(), L = rhythmLayout(w, h), now = performance.now(), last = MG.notes[MG.notes.length - 1].t;
+  if (MG.state === 'play') {
+    for (const n of MG.notes) if (!n.done && t - n.t > GOOD) { n.done = -1; MG.fb.push({ lane: n.lane, text: 'Miss', col: '#9fb0c4', at: now }); }
+    if (t > last + GOOD + 0.3) { MG.state = 'lose'; MG.endAt = now; beep([330, 220], 0.12); }
+  }
+  x.fillStyle = 'rgba(14,26,43,.94)'; x.fillRect(0, 0, w, h);
+  for (let l = 0; l < 4; l++) {
+    const lx = L.left + l * L.lw;
+    x.fillStyle = l % 2 ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.03)'; x.fillRect(lx, 0, L.lw, h);
+    MG.flash[l] = Math.max(0, MG.flash[l] - 0.06);
+    if (MG.flash[l] > 0) { x.globalAlpha = MG.flash[l] * 0.5; x.fillStyle = LANE_COL[l]; x.fillRect(lx, 0, L.lw, h); x.globalAlpha = 1; }
+    const cx = lx + L.lw / 2;
+    x.lineWidth = Math.max(3, L.r * 0.18); x.strokeStyle = LANE_COL[l];
+    x.beginPath(); x.arc(cx, L.hitY, L.r, 0, Math.PI * 2); x.stroke();
+    x.fillStyle = '#ffffff'; x.font = 'bold ' + Math.round(L.r * 0.7) + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(LANE_KEY[l], cx, L.hitY);
+  }
+  for (const n of MG.notes) {
+    if (n.done) continue;
+    const y = L.hitY - (n.t - t) / MINI_FALL * L.hitY;
+    if (y < -L.r || y > h + L.r) continue;
+    const cx = L.left + n.lane * L.lw + L.lw / 2;
+    x.fillStyle = LANE_COL[n.lane]; x.beginPath(); x.arc(cx, y, L.r * 0.85, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#ffffff'; x.font = 'bold ' + Math.round(L.r) + 'px system-ui,sans-serif'; x.fillText('♪', cx, y);
+  }
+  MG.fb = MG.fb.filter(f => now - f.at < 600);
+  for (const f of MG.fb) {
+    const k = (now - f.at) / 600;
+    x.globalAlpha = 1 - k; x.fillStyle = f.col; x.font = 'bold ' + Math.round(L.r * 0.6) + 'px system-ui,sans-serif';
+    x.fillText(f.text, L.left + f.lane * L.lw + L.lw / 2, L.hitY - L.r * 1.6 - k * L.r);
+  }
+  x.globalAlpha = 1; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillStyle = '#ffffff';
+  x.font = 'bold ' + Math.max(12, Math.round(h * 0.045)) + 'px system-ui,sans-serif';
+  x.fillText((MG.it[0] === 'c' ? '🧰' : '🔐') + ' Music lock  🎯 ' + MG.hit + ' / ' + MG.need, 12, 12);
+  x.textAlign = 'right'; x.font = Math.max(11, Math.round(h * 0.035)) + 'px system-ui,sans-serif'; x.fillText('Esc to quit', w - 12, 14);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  const first = MG.notes[0].t;
+  if (MG.state === 'play' && t < first - 0.2) { x.font = 'bold ' + Math.round(h * 0.16) + 'px system-ui,sans-serif'; x.fillText(String(Math.max(1, Math.ceil((first - 0.2 - t) / (first - 0.2) * 3))), w / 2, h * 0.42); }
+  if (MG.state !== 'play') {
+    x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, h * 0.32, w, h * 0.22);
+    x.fillStyle = '#ffffff'; x.font = 'bold ' + Math.round(h * 0.07) + 'px system-ui,sans-serif';
+    x.fillText(MG.state === 'win' ? '🎉 Unlocked!' : 'Locked. Try again!', w / 2, h * 0.43);
+    if (now - MG.endAt > 1100) return miniClose();
+  }
+  requestAnimationFrame(miniFrame);
+}
+function openCrate(i, it) {
+  delete P.items[i];
+  if (it[2] === KEYG) { P.keys++; beep([660, 990], 0.08); say('You found a key! ' + KEYG + ' Find a locked door.'); }
+  else { spawnFoe(i, it[2]); beep([300, 180], 0.12); say('Surprise! Run!'); }
+}
+
 /* ----- Explore rooms: one step at a time ----- */
 function move(dx, dy) {
   if (!P.on || S.hold || P.mode !== 'x') return;
-  if (P.asking) return;
+  if (P.asking || MG.on) return;
   if (P.talking) return closeTalk();
   if (dx && P.face !== dx) { P.face = dx; draw(); }
   const x = P.pos % XW + dx, y = Math.floor(P.pos / XW) + dy;
@@ -1355,12 +1487,13 @@ function move(dx, dy) {
   else if (it[0] === 'q') return ask(n, it);
   else if (it[0] === 'g') { P.pos = n; collect(n); }
   else if (it[0] === 'c') {
-    // Mystery crate: bump it open. A key, or a surprise enemy.
-    delete P.items[n]; fx('bump', dx, dy);
-    if (it[2] === KEYG) { P.keys++; beep([660, 990], 0.08); say('You found a key! ' + KEYG + ' Find a locked door.'); }
-    else { spawnFoe(n, it[2]); beep([300, 180], 0.12); say('Surprise! Run!'); }
+    // Mystery crate: bump it open. A key, or a surprise enemy. A music lock plays a quick tune first.
+    fx('bump', dx, dy);
+    if (it[3]) return miniStart(n, it);
+    openCrate(n, it);
   }
   else if (it[0] === 'l') {
+    if (it[2]) { fx('bump', dx, dy); return miniStart(n, it); }
     if (!P.keys) return talk('🔒', 'Locked tight. Find a key first. Maybe one is hiding in a crate?');
     P.keys--; delete P.items[n]; beep([523, 784], 0.08); say('Unlocked!' + (P.keys ? ' Keys left: ' + P.keys + '.' : ''));
   }
@@ -1543,12 +1676,13 @@ function bump(tx, ty) {
   if (tx < 0 || tx >= P.cols || ty < 0 || ty >= H) return;
   const i = ty * P.cols + tx, it = P.items[i];
   if (!it) return;
+  if (MG.on) return;
   if (it[0] === 'c') {
-    delete P.items[i]; fx('bump');
-    if (it[2] === KEYG) { P.keys++; beep([660, 990], 0.08); say('You found a key! ' + KEYG + ' Find a locked door.'); }
-    else { spawnFoe(i, it[2]); beep([300, 180], 0.12); say('Surprise! Run!'); }
-    draw();
+    fx('bump');
+    if (it[3]) return miniStart(i, it);
+    openCrate(i, it); draw();
   } else if (it[0] === 'l') {
+    if (it[2]) return miniStart(i, it);
     if (!P.keys) { glyph($('bwho'), '🔒'); $('btext').textContent = 'Locked tight. Find a key first. Maybe one is hiding in a crate?'; $('bubble').hidden = false; S.bub = 1.6; return; }
     P.keys--; delete P.items[i]; beep([523, 784], 0.08); say('Unlocked!' + (P.keys ? ' Keys left: ' + P.keys + '.' : '')); draw();
   }
@@ -1861,6 +1995,12 @@ function initPlayer() {
   $('againBtn').addEventListener('click', () => startPlay(P.card, P.preview, 0));
   $('choice').addEventListener('click', e => e.stopPropagation());
   $('backBtn').addEventListener('click', () => { P.on = false; stopRhythm(); showEditor(); });
+  const mc = $('mcan');
+  mc.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    const b = mc.getBoundingClientRect(), L = rhythmLayout(b.width, b.height), lane = Math.floor((e.clientX - b.left - L.left) / L.lw);
+    miniPress(lane);
+  });
   const rc = $('rcan');
   rc.addEventListener('pointerdown', e => {
     if (!P.on || P.mode !== 'k') return;
@@ -1882,6 +2022,12 @@ function initPlayer() {
   const key = (e, down) => {
     if ($('player').hidden || !P.on || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase(), d = DIRS[k], jump = k === ' ' || k === 'spacebar';
+    if (MG.on) {
+      if (down && KEYLANE[k] !== undefined) { e.preventDefault(); miniPress(KEYLANE[k]); }
+      else if (down && k === 'escape' && MG.state === 'play') { MG.state = 'lose'; MG.endAt = performance.now() - 1100; }
+      else if (d || jump) e.preventDefault();
+      return;
+    }
     if (P.mode === 'k') {
       if (P.talking) { if (down && (jump || k === 'enter' || k === 'escape' || KEYLANE[k] !== undefined)) { e.preventDefault(); closeTalk(); } return; }
       if (KEYLANE[k] !== undefined) { e.preventDefault(); if (down) rhythmPress(KEYLANE[k], true); else R.held[KEYLANE[k]] = 0; }
