@@ -68,6 +68,10 @@ input:focus,textarea:focus,select:focus,button:focus-visible,a:focus-visible{out
 .roomtop p b{color:var(--red)}
 .rbox{background:var(--cream);color:var(--ink);padding:4px 14px 14px;border-radius:0 0 16px 16px}
 .rbox .help{min-height:0;margin:12px 0 0}
+.glrow{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px}
+.glrow input{flex:1;min-width:0}
+.glrow b{min-width:9em}
+#rChest{display:block;width:100%;box-sizing:border-box;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:6px 12px;font-weight:700;font-size:14px;color:var(--soft);text-align:left}
 .seg button small{display:block;font-weight:400;font-size:12px}
@@ -241,6 +245,9 @@ button .spr{margin:auto}
       <div class="lbl">Naughty notes (hitting one costs a point). Tap to pick, or pick none.</div><div class="picks" id="rTraps"></div>
       <p class="help" id="rTrapHelp"></p>
       <div class="lbl">Notes to hit to open the door</div><div class="seg" id="rGoal"></div>
+      <div class="glrow"><label for="rGoalAny">Or set your own:</label><input type="range" id="rGoalAny" min="10" max="100" step="1"><b id="rGoalNum"></b></div>
+      <label class="lbl" for="rChest">🧰 Treasure chest (optional). It opens when players reach your goal. What is inside?</label>
+      <input type="text" id="rChest" maxlength="140" placeholder="Example: You unlocked the secret cookie recipe!">
       <p class="help">Players press <b>D F J K</b> (or the arrow keys) when a note reaches the line. On a phone or tablet, they tap the lanes.</p>
     </div>
     <div class="roomrow"><div class="lbl">Room colors</div><div class="picks" id="themes"></div></div>
@@ -516,7 +523,7 @@ const TOOLS = [
   ['e', 'Chaser', 'An enemy that chases the player. If it catches them, they go back to the start of the room.'],
   ['p', 'Pet', 'A loyal friend who hunts down Chasers and zaps them. When the room is clear, it follows the player around. Up to 3 per room.'],
   ['g', 'Gift', 'Explore and Jump rooms: collect them all to unlock the door. Rush rooms: bonus.'],
-  ['c', 'Mystery crate', 'Players bump it to open it. Click a crate to choose what is inside: a key, or a surprise enemy!'],
+  ['c', 'Mystery crate', 'Players bump it to open it. In Jump rooms it is solid: run into it or bonk it from below to open it, or stand on it. Click a crate to choose what is inside: a key, or a surprise enemy!'],
   ['l', 'Locked door', 'Blocks the way until the player brings a key. Each key opens one locked door. Hide keys in Mystery crates. Up to 6 per room.'],
   ['t', 'Character', 'Holds a message for the player. Click one to edit what it says.'],
   ['q', 'Choice', 'A character who asks a question with 2 or 3 answers. The door stays locked until the player picks the right one. Click one to write it.'],
@@ -526,8 +533,9 @@ const TOOLS = [
   ['x', 'Eraser', 'Click and drag to remove things.']
 ];
 
-/* Mystery crates, locked doors, Choices, and Pets only work in Explore rooms. */
+/* Mystery crates, locked doors, Choices, and Pets work in Explore and Jump rooms. */
 const XONLY = ['c', 'l', 'q', 'p'], KEYG = '🗝️', MAXLOCK = 6, MAXPET = 3;
+const xjRoom = m => m === 'x' || m === 'j';
 const $ = id => document.getElementById(id);
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -556,10 +564,13 @@ function sanitize(o) {
     if (ro.m === 'k') {
       card.r.push({ m: 'k', th: Number.isInteger(ro.th) && ro.th >= 0 && ro.th < THEMES.length ? ro.th : 0, s: 0, c: {},
         sg: TRACKS.includes(ro.sg) ? ro.sg : TRACKS[0], lv: [0, 1, 2].includes(ro.lv) ? ro.lv : 0,
-        nt: SETS.g.includes(ro.nt) ? ro.nt : SETS.g[0], gl: GOALS.includes(ro.gl) ? ro.gl : 70 });
+        nt: SETS.g.includes(ro.nt) ? ro.nt : SETS.g[0], gl: Number.isInteger(ro.gl) && ro.gl >= 10 && ro.gl <= 100 ? ro.gl : 70 });
       // Older links have no naughty notes. Only add the field when there are some, so beaten rooms stay beaten.
       const tp = Array.isArray(ro.tp) ? TRAP_KEYS.filter(k => ro.tp.includes(k)) : [];
       if (tp.length) card.r[card.r.length - 1].tp = tp;
+      // Treasure chest: only stored when it has a message, so older links stay the same.
+      const ch = str(ro.ch, 140);
+      if (ch.trim()) card.r[card.r.length - 1].ch = ch;
       continue;
     }
     const m = ro.m === 'j' || ro.m === 'r' ? ro.m : 'x', n = (m === 'x' ? XW : SW) * H;
@@ -572,12 +583,12 @@ function sanitize(o) {
       if (ty === 'd') { if (!door) { room.c[i] = ['d']; door = true; } }
       else if ((ty === 'b' || ty === 'r' || ty === 'g' || ty === 'h' || ty === 'e') && SETS[ty].includes(v[1])) room.c[i] = [ty, v[1]];
       else if (ty === 't' && SETS.t.includes(v[1])) room.c[i] = ['t', v[1], str(v[2], 140)];
-      else if (m === 'x' && ty === 'q' && SETS.q.includes(v[1])) room.c[i] = ['q', v[1], str(v[2], 140),
+      else if (xjRoom(m) && ty === 'q' && SETS.q.includes(v[1])) room.c[i] = ['q', v[1], str(v[2], 140),
         [0, 1, 2].map(j => { const a = Array.isArray(v[3]) && Array.isArray(v[3][j]) ? v[3][j] : []; return [str(a[0], 60), str(a[1], 120)]; }),
         [0, 1, 2].includes(v[4]) ? v[4] : 0];
-      else if (m === 'x' && ty === 'c' && SETS.c.includes(v[1])) room.c[i] = ['c', v[1], v[2] === KEYG || SETS.e.includes(v[2]) ? v[2] : KEYG];
-      else if (m === 'x' && ty === 'l' && SETS.l.includes(v[1]) && locks < MAXLOCK) { room.c[i] = ['l', v[1]]; locks++; }
-      else if (m === 'x' && ty === 'p' && SETS.p.includes(v[1]) && pets < MAXPET) { room.c[i] = ['p', v[1]]; pets++; }
+      else if (xjRoom(m) && ty === 'c' && SETS.c.includes(v[1])) room.c[i] = ['c', v[1], v[2] === KEYG || SETS.e.includes(v[2]) ? v[2] : KEYG];
+      else if (xjRoom(m) && ty === 'l' && SETS.l.includes(v[1]) && locks < MAXLOCK) { room.c[i] = ['l', v[1]]; locks++; }
+      else if (xjRoom(m) && ty === 'p' && SETS.p.includes(v[1]) && pets < MAXPET) { room.c[i] = ['p', v[1]]; pets++; }
     }
     card.r.push(room);
   }
@@ -718,7 +729,7 @@ function checkRoom(room, idx) {
   }
   if (room.m === 'k') k.door = true;
   if (room.m === 'x') k.ok = k.door && k.doorOk && k.gifts === k.giftsOk && k.ask === k.askOk && !k.askBlank;
-  else { k.beaten = beaten[idx] === JSON.stringify(room); k.ok = k.door && k.beaten; }
+  else { k.beaten = beaten[idx] === JSON.stringify(room); k.ok = k.door && k.beaten && !k.askBlank; }
   return k;
 }
 
@@ -810,16 +821,19 @@ function renderEditor() {
         const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
         if (sub) { const s = document.createElement('small'); s.textContent = sub; b.appendChild(s); }
         if (v === cur) b.classList.add('on');
-        b.addEventListener('click', () => { onPick(v); save(); renderEditor(); });
+        b.addEventListener('click', () => { onPick(v); rkOrder(room); save(); renderEditor(); });
         box.appendChild(b);
       });
     };
     seg($('rLevel'), LEVELS.map((l, i) => [i, l[0], l[1]]), room.lv, v => { room.lv = v; });
     seg($('rGoal'), GOALS.map(g => [g, g + '%', g === 50 ? 'easy to pass' : g === 70 ? 'normal' : 'for pros']), room.gl, v => { room.gl = v; });
+    $('rGoalAny').value = room.gl; goalLabel(room);
+    if (document.activeElement !== $('rChest')) $('rChest').value = room.ch || '';
     const tps = room.tp || [];
     pickButtons($('rTraps'), TRAP_KEYS, null, v => {
       const nx = tps.includes(v) ? tps.filter(k => k !== v) : TRAP_KEYS.filter(k => k === v || tps.includes(k));
       if (nx.length) room.tp = nx; else delete room.tp;
+        rkOrder(room);
       save(); renderEditor();
     });
     [...$('rTraps').children].forEach((b, i) => { b.classList.toggle('on', tps.includes(TRAP_KEYS[i])); b.title = TRAPS[i][1]; b.setAttribute('aria-label', TRAPS[i][1]); b.setAttribute('aria-pressed', String(tps.includes(TRAP_KEYS[i]))); });
@@ -845,17 +859,17 @@ function renderEditor() {
   coverPreview();
   // tools
   const tb = $('tools'); tb.textContent = '';
-  if (room.m !== 'x' && XONLY.includes(tool)) { tool = 'b'; sel = -1; }
+  if (!xjRoom(room.m) && XONLY.includes(tool)) { tool = 'b'; sel = -1; }
   TOOLS.forEach(([id, label, help]) => {
-    const xo = room.m !== 'x' && XONLY.includes(id);
+    const xo = !xjRoom(room.m) && XONLY.includes(id);
     const b = document.createElement('button'); b.type = 'button';
-    if (xo) { b.disabled = true; b.classList.add('xo'); b.title = label + ': Explore rooms only'; }
+    if (xo) { b.disabled = true; b.classList.add('xo'); b.title = label + ': Explore and Jump rooms only'; }
     const ic = document.createElement('span'), p = pick[id];
     if (COLORS[p]) ic.style.background = COLORS[p];
     else if (ART[p] && ART[p][2]) ic.style.background = 'center/100% 100% url("' + ART[p][1] + '")';
     else glyph(ic, p || (id === 'd' ? '🚪' : id === 's' ? card.a : '✖'));
     b.append(ic, label);
-    if (xo) { const sm = document.createElement('small'); sm.textContent = 'Explore rooms only'; b.appendChild(sm); }
+    if (xo) { const sm = document.createElement('small'); sm.textContent = 'Explore and Jump rooms only'; b.appendChild(sm); }
     if (id === tool) { b.classList.add('on'); $('toolHelp').textContent = help; }
     b.addEventListener('click', () => { tool = id; if (!(sel >= 0 && room.c[sel] && room.c[sel][0] === id)) sel = -1; renderEditor(); });
     tb.appendChild(b);
@@ -888,6 +902,14 @@ function renderEditor() {
   renderChecks();
 }
 
+/* Rhythm pass goal: how many good notes that percentage means for this song and level. */
+function goalLabel(room) {
+  const traps = room.tp || [], good = chartFor(room).notes.filter((n, i) => !(traps.length && i > 3 && (i * 7 + 3) % 4 === 0)).length;
+  $('rGoalNum').textContent = room.gl + '% · hit ' + Math.ceil(good * room.gl / 100) + ' of ' + good;
+  [...$('rGoal').children].forEach(b => b.classList.toggle('on', b.textContent.startsWith(room.gl + '%')));
+}
+/* Keep optional Rhythm fields in one order, so a beaten room still matches after the page reloads. */
+function rkOrder(room) { for (const f of ['pc', 'tp', 'ch']) if (room[f] !== undefined) { const v = room[f]; delete room[f]; room[f] = v; } }
 function renderChecks() {
   const ul = $('checks'); ul.textContent = '';
   const add = (text, cls) => { const li = document.createElement('li'); li.textContent = text; if (cls) li.className = cls; ul.appendChild(li); };
@@ -902,6 +924,7 @@ function renderChecks() {
     if (k.locksStuck) add(k.locksStuck + ' locked door' + (k.locksStuck > 1 ? 's' : '') + ' can never be opened. Hide another key in a crate the player can reach.', 'todo');
     else if (k.keys && !k.locks) add('You hid a key, but there is no locked door yet.', 'todo');
   }
+  else if (k.askBlank) add(k.askBlank + ' Choice character' + s(k.askBlank) + ' need' + (k.askBlank > 1 ? '' : 's') + ' a question, 2 answers, and the right answer picked.', 'bad');
   else if (k.beaten) add('You beat this room. It’s ready to share.');
   else add('Maker’s rule: beat this room yourself in Test play before you can share it.', 'bad');
   if (k.quiet) add(k.quiet + ' character' + (k.quiet > 1 ? 's have' : ' has') + ' nothing to say yet. Click them with the Character tool.', 'todo');
@@ -978,6 +1001,10 @@ function initEditor() {
   const rs = $('rSong');
   TRACKS.forEach((t, i) => { const o = document.createElement('option'); o.value = t; o.textContent = TRACK_NAMES[i]; rs.appendChild(o); });
   rs.addEventListener('change', () => { const r = card.r[cur]; if (r.m !== 'k') return; r.sg = rs.value; stopPreview(); save(); renderEditor(); });
+  $('rGoalAny').addEventListener('input', e => { const room = card.r[cur]; if (room.m !== 'k') return; room.gl = Math.max(10, Math.min(100, Math.round(+e.target.value) || 70)); save(); goalLabel(room); });
+  $('rGoalAny').addEventListener('change', () => renderEditor());
+  $('rChest').addEventListener('input', e => { const room = card.r[cur]; if (room.m !== 'k') return; const v = str(e.target.value, 140); if (v.trim()) room.ch = v; else delete room.ch; rkOrder(room); save(); });
+  $('rChest').addEventListener('change', () => renderEditor());
   $('rPrev').addEventListener('click', () => {
     if (prev && !prev.paused) return stopPreview();
     prev = prev || new Audio(); prev.volume = 0.45; prev.src = trackUrl(card.r[cur].sg);
@@ -1175,14 +1202,15 @@ function enterRoom(i, instant) {
     $('rcan').hidden = P.mode !== 'k'; $('pworld').hidden = P.mode === 'k';
     if (P.mode === 'k') stopMusic(); else { stopRhythm(); if (P.on) startMusic(); }
     glyph($('pme'), P.card.a, true);
-    P.solved = new Set(); closeAsk();
+    P.solved = new Set(); closeAsk(); P.chestGo = 0;
     resetRoom(); v.classList.remove('fade'); S.hold = false;
     const left = giftsLeft();
     const asks = choicesLeft();
     say(P.mode === 'x' ? (asks ? 'Someone here has a question for you. ' : '') + (left ? 'Find ' + left + ' gift' + plural(left) + ' to unlock the door.' : asks ? 'Talk to them to unlock the door.' : 'Head for the door.')
-      : P.mode === 'j' ? 'Arrow keys to run. Space to jump.' + (left ? ' Grab every gift.' : '')
+      : P.mode === 'j' ? 'Arrow keys to run. Space to jump.' + (asks ? ' Touch the character with the ? to answer.' : '') + (left ? ' Grab every gift.' : '')
       : P.mode === 'k' ? 'Hit D F J K (or tap a lane) when a note reaches the line. Hit ' + R.need + ' of ' + R.good + ' notes to open the door.' + (R.good < R.notes.length ? ' Let naughty notes fall past: hitting one is −1!' : '')
       : 'You can’t stop! Press Space or tap to jump.');
+    if (P.mode === 'k' && room.ch) say($('pmsg').textContent + ' 🧰 Reach the goal to open the treasure chest!');
     startLoop();
   };
   S.hold = true;
@@ -1194,7 +1222,7 @@ function resetRoom() {
   P.got -= P.roomGot; P.roomGot = 0; P.items = Object.assign({}, room.c); P.pos = room.s; P.keys = 0;
   makeFoes();
   S.x = room.s % P.cols + (1 - PW) / 2; S.y = Math.floor(room.s / P.cols) + 1 - PH - 0.001;
-  S.vy = 0; S.ground = false; S.coyote = 0; S.buf = 0; S.dirty = true; P.face = 1; S.rot = 0; S.trail = 0;
+  S.vy = 0; S.asked = -1; S.ground = false; S.coyote = 0; S.buf = 0; S.dirty = true; P.face = 1; S.rot = 0; S.trail = 0;
   $('pworld').querySelectorAll('.dust').forEach(d => d.remove());
   P.startX = S.x; S.far = S.x; P.best = bestOf();
   if (P.mode === 'k') rhythmReset();
@@ -1216,7 +1244,12 @@ function draw() {
 function talk(who, text) {
   P.talking = true; glyph($('dwho'), who); $('dtext').textContent = text; $('dialog').hidden = false; beep([330], 0.07);
 }
-function closeTalk() { P.talking = false; $('dialog').hidden = true; }
+function closeTalk() {
+  // A Rhythm treasure chest moves on to the next room once its message is closed (not by a stray note press).
+  if (P.chestGo && performance.now() - P.chestGo < 600) return;
+  P.talking = false; $('dialog').hidden = true;
+  if (P.chestGo) { P.chestGo = 0; if (R.state === 'win' && P.mode === 'k' && P.on) roomDone(); }
+}
 /* ----- Choice characters: a question with 2 or 3 answers. The right answer helps unlock the door. ----- */
 function ask(n, it) {
   if (P.solved.has(n)) return talk(it[1], it[3][it[4]][1].trim() || 'Thanks for your help!');
@@ -1396,6 +1429,17 @@ function stepFoes(dt) {
     }
   } else {
     const cx = S.x + PW / 2, cy = S.y + PH / 2, sp = P.mode === 'r' ? FOE_FLY_RUSH : FOE_FLY;
+    for (const p of pets) {
+      let f = null, best = 1e9;
+      for (const o of foes) { const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < best) { best = d; f = o; } }
+      if (f && best < 0.6) { zapFoe(f, p); continue; }
+      // With no Chasers left, float along just behind the player.
+      const gx = f ? f.x : cx - 0.5 - P.face * 1.3, gy = f ? f.y : cy - 0.9, dx = gx - p.x, dy = gy - p.y, d = Math.hypot(dx, dy);
+      if (!f && d < 0.4) continue;
+      const v = Math.min(d, PET_FLY * dt);
+      p.x += dx / d * v; p.y += dy / d * v;
+      if (Math.abs(dx) > 0.1) p.face = dx > 0 ? 1 : -1;
+    }
     for (const f of foes) {
       if (f.wait > 0) { f.wait -= dt; continue; }
       const dx = cx - (f.x + 0.5), dy = cy - (f.y + 0.5), d = Math.hypot(dx, dy);
@@ -1405,8 +1449,8 @@ function stepFoes(dt) {
     }
   }
 }
-/* ----- Pets: friends who hunt down Chasers (Explore rooms only) ----- */
-const PET_STEP = 0.4;
+/* ----- Pets: friends who hunt down Chasers (Explore and Jump rooms) ----- */
+const PET_STEP = 0.4, PET_FLY = 4.5; // Jump pets fly faster than Chasers (3)
 let pets = [];
 const PET_CHEERS = ['Chomp! {p} got {f}!', 'Good pet! {p} zapped {f}!', 'Pow! {p} took down {f}!', '{p} to the rescue! Bye bye, {f}!'];
 function petOpen(x, y) {
@@ -1463,7 +1507,8 @@ function petBite(f) {
 }
 function zapFoe(f, p) {
   foes.splice(foes.indexOf(f), 1);
-  f.el.style.translate = (f.tx * $('pview').clientWidth / 10) + 'px ' + (f.ty * $('pview').clientWidth / 10) + 'px';
+  const zx = P.mode === 'x' ? f.tx : f.x, zy = P.mode === 'x' ? f.ty : f.y;
+  f.el.style.translate = (zx * $('pview').clientWidth / 10) + 'px ' + (zy * $('pview').clientWidth / 10) + 'px';
   f.el.classList.add('poof'); setTimeout(() => f.el.remove(), 450);
   beep([660, 990, 1320], 0.06);
   const name = p.k;
@@ -1491,7 +1536,22 @@ function solid(tx, ty) {
   if (tx < 0 || tx >= P.cols) return true;
   if (ty < 0 || ty >= H) return false;
   const it = P.items[ty * P.cols + tx];
-  return !!it && it[0] === 'b';
+  return !!it && (it[0] === 'b' || it[0] === 'c' || it[0] === 'l');
+}
+/* Jump rooms: run into a crate or locked door, or bonk it from below, to use it. Landing on top does nothing, so crates also work as steps. */
+function bump(tx, ty) {
+  if (tx < 0 || tx >= P.cols || ty < 0 || ty >= H) return;
+  const i = ty * P.cols + tx, it = P.items[i];
+  if (!it) return;
+  if (it[0] === 'c') {
+    delete P.items[i]; fx('bump');
+    if (it[2] === KEYG) { P.keys++; beep([660, 990], 0.08); say('You found a key! ' + KEYG + ' Find a locked door.'); }
+    else { spawnFoe(i, it[2]); beep([300, 180], 0.12); say('Surprise! Run!'); }
+    draw();
+  } else if (it[0] === 'l') {
+    if (!P.keys) { glyph($('bwho'), '🔒'); $('btext').textContent = 'Locked tight. Find a key first. Maybe one is hiding in a crate?'; $('bubble').hidden = false; S.bub = 1.6; return; }
+    P.keys--; delete P.items[i]; beep([523, 784], 0.08); say('Unlocked!' + (P.keys ? ' Keys left: ' + P.keys + '.' : '')); draw();
+  }
 }
 function hits(x, y) {
   const x1 = Math.floor(x + PW - 1e-6), y1 = Math.floor(y + PH - 1e-6);
@@ -1509,12 +1569,16 @@ function step(dt) {
   S.vy = Math.min(20, S.vy + GRAV * dt);
   // sideways
   let nx = S.x + vx * dt, blocked = false;
-  if (vx && hits(nx, S.y)) { nx = vx > 0 ? Math.floor(nx + PW) - PW - 0.001 : Math.floor(nx) + 1.001; blocked = true; }
+  if (vx && hits(nx, S.y)) {
+    if (!rush) { const bx = vx > 0 ? Math.floor(nx + PW) : Math.floor(nx); for (let ty = Math.floor(S.y + 0.05); ty <= Math.floor(S.y + PH - 0.05); ty++) bump(bx, ty); }
+    nx = vx > 0 ? Math.floor(nx + PW) - PW - 0.001 : Math.floor(nx) + 1.001; blocked = true; }
   S.x = nx; if (S.x > S.far) S.far = S.x;
   if (rush && blocked) return die();
   // up and down
   let ny = S.y + S.vy * dt;
-  if (hits(S.x, ny)) { ny = S.vy > 0 ? Math.floor(ny + PH) - PH - 0.001 : Math.floor(ny) + 1.001; S.vy = 0; }
+  if (hits(S.x, ny)) {
+    if (!rush && S.vy < 0) { const by = Math.floor(ny); for (let tx = Math.floor(S.x + 0.05); tx <= Math.floor(S.x + PW - 0.05); tx++) bump(tx, by); }
+    ny = S.vy > 0 ? Math.floor(ny + PH) - PH - 0.001 : Math.floor(ny) + 1.001; S.vy = 0; }
   S.y = ny;
   const was = S.ground;
   S.ground = hits(S.x, S.y + 0.03) && !hits(S.x, S.y);
@@ -1522,7 +1586,7 @@ function step(dt) {
   if (S.y > H + 1) return die();
   // what are we touching?
   const x0 = Math.floor(S.x + 0.12), x1 = Math.floor(S.x + PW - 0.12), y0 = Math.floor(S.y + 0.15), y1 = Math.floor(S.y + PH - 0.05);
-  let near = null;
+  let near = null, asker = -1;
   for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
     if (tx < 0 || tx >= P.cols || ty < 0 || ty >= H) continue;
     const i = ty * P.cols + tx, it = P.items[i];
@@ -1530,11 +1594,14 @@ function step(dt) {
     if (it[0] === 'h') return die();
     if (it[0] === 'g') { collect(i); draw(); }
     else if (it[0] === 't') near = it;
+    else if (it[0] === 'q') asker = i;
     else if (it[0] === 'd') {
-      if (doorLocked()) { const left = giftsLeft(); say('Locked. Find ' + left + ' more gift' + plural(left) + ' first.'); }
+      if (doorLocked()) { const left = giftsLeft(); say(left ? 'Locked. Find ' + left + ' more gift' + plural(left) + ' first.' : 'Locked. Touch the character with the ? and answer their question first.'); }
       else return roomDone();
     }
   }
+  if (asker < 0) S.asked = -1;
+  else if (asker !== S.asked) { S.asked = asker; S.l = S.r = S.j = 0; ask(asker, P.items[asker]); return; }
   if (near) { glyph($('bwho'), near[1]); $('btext').textContent = near[2].trim() || '...'; $('bubble').hidden = false; S.bub = 1.6; }
   else if (S.bub > 0) { S.bub -= dt; if (S.bub <= 0) $('bubble').hidden = true; }
 }
@@ -1680,7 +1747,9 @@ function rhythmEnd(quit) {
     R.state = 'win'; R.endT = performance.now();
     R.end = 'You did it! ' + R.hit + ' of ' + total + ' notes. Best combo: ' + R.maxCombo + '.';
     beep([523, 659, 784], 0.09); say(R.end);
-    setTimeout(() => { if (R.state === 'win' && P.mode === 'k' && P.on) roomDone(); }, 1800);
+    const ch = (P.card.r[P.room].ch || '').trim();
+    if (ch) setTimeout(() => { if (R.state === 'win' && P.mode === 'k' && P.on) { beep([784, 988, 1175], 0.08); talk('🧰', ch); P.chestGo = performance.now(); } }, 1100);
+    else setTimeout(() => { if (R.state === 'win' && P.mode === 'k' && P.on) roomDone(); }, 1800);
   } else {
     const n = R.score, nb = saveBest(n); P.best = Math.max(P.best, n);
     R.state = 'fail';
@@ -1769,7 +1838,7 @@ function rhythmFrame() {
   x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(12, 10, pw, 6);
   x.fillStyle = '#ffd75e'; x.fillRect(12, 10, pw * prog, 6);
   x.fillStyle = ink; x.font = 'bold ' + Math.max(12, Math.round(h * 0.04)) + 'px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top';
-  x.fillText('🎯 ' + R.hit + ' / ' + R.need, 12, 22);
+  x.fillText('🎯 ' + R.hit + ' / ' + R.need + (P.card.r[P.room].ch ? '  🧰' : ''), 12, 22);
   x.textAlign = 'right'; if (R.combo > 1) x.fillText('Combo ' + R.combo, w - 12, 22);
   // count-in and end card
   x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -1780,7 +1849,7 @@ function rhythmFrame() {
   if (R.state === 'win' || R.state === 'fail') {
     x.fillStyle = 'rgba(14,26,43,.82)'; x.fillRect(0, h * 0.3, w, h * 0.3);
     x.fillStyle = '#fff'; x.font = 'bold ' + Math.round(h * 0.065) + 'px system-ui,sans-serif';
-    x.fillText(R.state === 'win' ? '🎉 Door open!' : R.end.startsWith('Paused') ? 'Paused' : 'Almost!', w / 2, h * 0.39);
+    x.fillText(R.state === 'win' ? (P.card.r[P.room].ch ? '🧰 Chest open!' : '🎉 Door open!') : R.end.startsWith('Paused') ? 'Paused' : 'Almost!', w / 2, h * 0.39);
     x.font = Math.round(h * 0.04) + 'px system-ui,sans-serif';
     x.fillText(R.state === 'win' ? R.hit + ' of ' + R.good + ' notes' : 'Tap or press Space to try again', w / 2, h * 0.51);
   }
@@ -1814,6 +1883,7 @@ function initPlayer() {
     if ($('player').hidden || !P.on || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase(), d = DIRS[k], jump = k === ' ' || k === 'spacebar';
     if (P.mode === 'k') {
+      if (P.talking) { if (down && (jump || k === 'enter' || k === 'escape' || KEYLANE[k] !== undefined)) { e.preventDefault(); closeTalk(); } return; }
       if (KEYLANE[k] !== undefined) { e.preventDefault(); if (down) rhythmPress(KEYLANE[k], true); else R.held[KEYLANE[k]] = 0; }
       else if (jump || k === 'enter') { e.preventDefault(); if (down) rhythmPress(-1); }
       return;
